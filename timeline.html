@@ -1093,7 +1093,7 @@ button.hx-pin.hx-cp.hx-bd{outline:2.5px solid var(--hbd);box-shadow:0 0 0 2.5px 
 #kxtip .svd .mt{display:inline-flex;align-items:center;gap:1px}
 #kxtip .svd .mt s{width:3px;height:10px;border-radius:1px;background:#EBE3DC;text-decoration:none}
 #kxtip .svd .mt s.on{background:#7A5645}
-#kxtip .svd .mn{font:800 11.5px Manrope,sans-serif;color:#7A5645}
+#kxtip .svd .mn{font:700 11px Manrope,'Noto Sans TC',sans-serif;color:#7A5645;white-space:nowrap}
 #kxtip .svd .sep{grid-column:1/-1;height:1px;background:#EFE7E1;margin:2px 0}
 #kxtip .svd .cmt{white-space:pre-wrap;overflow-wrap:anywhere}
 #kxtip .svd .ft{color:#A08577;font-size:10.5px}
@@ -1802,7 +1802,7 @@ function kxBtHtml(rows,store){const ord=store==='中山'?['A','B','C','D','E']:[
   h+='<div class="btr"><b>'+b+'</b><span class="btb">'+v.map((x,i)=>'<i style="width:'+(x/n*100)+'%;background:'+col[i]+'"></i>').join('')+'</span><em class="'+(c>=13?'c':'')+'">'+c+'%</em><em class="'+(t>=4?'h':'')+'">'+t+'%</em><em class="n">'+n+'</em></div>'});
  return h+'<div class="btg"><span><i style="background:#2F5F94"></i>非常冷</span><span><i style="background:#5B8FC4"></i>有點冷</span><span><i style="background:#C9BFB7"></i>適中</span><span><i style="background:#DD8A4E"></i>偏熱</span></div><div class="btf">2026/5 起有記錄床位的問卷，每天更新。數字變色＝比例偏高。</div>'}
 function kxSvHtml(x){ const s=x.s, st=(l,n)=>`<span><small>${l}</small>${n==null?'<small>沒填</small>':`<span class="st${n<=3?' low':''}">${'★'.repeat(n)}<b>${'★'.repeat(5-n)}</b></span>`}</span>`;
-  const mt=(l,n)=>n==null?'<span></span>':`<span><small>${l}</small><span class="mt">${Array.from({length:10},(_,i)=>`<s${i<n?' class="on"':''}></s>`).join('')}</span><span class="mn">${n}</span></span>`;
+  const mt=(l,n)=>{if(n==null)return '<span></span>';const k=Math.max(1,Math.min(5,Math.round(n))),w=['','柔和','中偏柔',l==='伸展'?'適中':'中','中偏強','強烈'][k];return `<span><small>${l}</small><span class="mt">${Array.from({length:5},(_,i)=>`<s${i<k?' class="on"':''}></s>`).join('')}</span><span class="mn">${w}</span></span>`};
   const tw=/冷/.test(s.temp_feel||'')?'tc':/熱/.test(s.temp_feel||'')?'th':null, hasL=s.press_level!=null||s.stretch_level!=null;
   const sc=String(s.service_comment||'').trim(), cm=String(s.comment||'').trim();
   let ft='—'; if(s.filled_at){ const f=new Date(Date.parse(s.filled_at)+288e5), p=n=>String(n).padStart(2,'0'); ft=`${f.getUTCFullYear()}/${f.getUTCMonth()+1}/${f.getUTCDate()} ${p(f.getUTCHours())}:${p(f.getUTCMinutes())}`;
