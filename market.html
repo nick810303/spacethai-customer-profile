@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>市場監控</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* ── 與顧客檔案系統時間軸同一組 tokens（r160 線上版）── */
+  :root{
+    --brand:#AE6C56; --brand-dark:#91563E; --gold:#C9A84C; --green:#2a9d5c; --red:#D94F4F;
+    --text:#111; --text-muted:#888; --text-hint:#bbb;
+    --border:#e8e8e8; --border2:#ebebeb; --surface:#fff; --surface2:#f7f7f7;
+    --ink:#1D1A18; --ink2:#6B625C; --ink3:#A39A93; --line:#EAE6E2; --line2:#ebebeb; --dk:#3A2D27;
+    --d120:#CFB3B3; --d90:#D1C2B3; --d60:#EAD6C5; --blk:#F0EBE7; --blk-bdr:#E3DAD3; --badge:#DF4B3C;
+    --mono:Manrope,'Noto Sans TC',sans-serif; --sans:'Noto Sans TC','PingFang TC',-apple-system,system-ui,sans-serif;
+    --panel-w:360px; --axis-w:26px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--surface2);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+  header{flex:none;background:var(--surface);border-bottom:1px solid var(--border);z-index:30}
+  .bar{display:flex;align-items:center;gap:8px;padding:6px 10px;flex-wrap:wrap}
+  .brand{font-weight:700;font-size:15px;margin-right:2px;white-space:nowrap}
+  .brand small{font-family:var(--mono);font-weight:400;color:var(--text-muted);margin-left:6px;font-size:11px}
+  .datenav{display:flex;align-items:center;gap:4px;font-family:var(--mono);position:relative}
+  .datenav button{width:28px;height:28px;border:1px solid var(--border);border-radius:8px;color:var(--text-muted);background:var(--surface)}
+  .datenav button:hover{border-color:var(--brand)} .datenav button:disabled{opacity:.35;cursor:default}
+  .datenav .d{font-size:14px;padding:0 4px;white-space:nowrap;cursor:pointer}
+  .datenav .today{width:auto;padding:0 9px;font-size:12px;white-space:nowrap}
+  .datenav input[type=date]{position:absolute;left:36px;top:0;opacity:0;width:120px;height:28px}
+  .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:12px;background:var(--surface)}
+  .seg button{height:28px;padding:0 9px;color:var(--text-muted);display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .seg button+button{border-left:1px solid var(--border)}
+  .seg button[aria-pressed="true"]{background:var(--dk);color:#fff}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+  .tool{height:28px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-muted);font-size:12px;padding:0 9px;white-space:nowrap}
+  .tool:hover{border-color:var(--brand)}
+  .spacer{flex:1}
+  .src{font-family:var(--mono);font-size:10px;color:var(--text-muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .src .pulse{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .legend{display:none;gap:12px;padding:0 10px 6px;font-size:11px;color:var(--text-muted);flex-wrap:wrap}
+  body.lg .legend{display:flex}
+  .legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .legend i{width:12px;height:9px;border-radius:2px;display:inline-block}
+  /* ── 表頭儀表板：市佔圓餅＋品牌排行卡（方框語言沿用線上版 qblk）── */
+  #sumBar{display:flex;gap:6px;padding:0 10px 8px;align-items:stretch}
+  #sumBar:empty{display:none}
+  .hero{flex:none;width:232px;display:flex;align-items:center;gap:9px;border:1px solid #CFC6BF;border-radius:3px;padding:5px 8px 5px 7px;background:rgba(255,255,255,.6)}
+  .hp{position:relative;flex:none;width:58px;height:58px} .hp svg{display:block}
+  .hp b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 17px/1 var(--sans);color:var(--brand-dark)} .hp b small{font-size:9px;margin:5px 0 0 1px}
+  .ht{min-width:0;flex:1}
+  .hr{display:flex;align-items:baseline;gap:5px;line-height:1.2;margin-top:3px;white-space:nowrap;overflow:hidden} .hr b{font-size:15px;font-weight:700;color:var(--ink)} .hr span{font-size:9.5px;color:var(--ink3)}
+  .hg{font-size:10px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+  .hseg.lens button[aria-pressed="true"]{background:var(--brand);color:#fff}
+  .hp b.up,.bv .up{color:var(--green)} .hp b.dn,.bv .dn{color:var(--red)}
+  .bv i.eq{color:var(--ink3)} .bv i.fl{color:#fff;background:var(--badge);border-radius:8px;padding:1px 5px;font-family:var(--sans);font-size:9px;vertical-align:3px}
+  .hseg{display:flex;margin-top:3px;border:1px solid var(--border);border-radius:5px;overflow:hidden}
+  .hseg button{flex:1;height:17px;font-size:9.5px;color:var(--ink2);white-space:nowrap} .hseg button+button{border-left:1px solid var(--border)}
+  .hseg button[aria-pressed="true"]{background:var(--dk);color:#fff}
+  .cards{flex:1;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  .bc{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;min-width:0;border:1px solid var(--border);border-top:3px solid var(--bc);border-radius:3px;background:var(--surface);padding:4px 6px 5px;transition:opacity .15s}
+  .bc.me{border-color:#CFC6BF;border-top-color:var(--bc);background:#FBF7F4}
+  .bc.on{box-shadow:0 0 0 2px var(--bc)} .bc.dim{opacity:.4}
+  .bh{display:flex;align-items:center;gap:4px;min-width:0;height:16px}
+  .bh em{flex:none;width:14px;height:14px;border-radius:50%;background:var(--surface2);color:var(--ink2);font:700 9px/14px var(--mono);text-align:center;font-style:normal} .bh em.g{background:var(--gold);color:#fff}
+  .bh b{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .bh .inf{flex:none}
+  .bh b sup{font-size:8px;color:var(--ink3);font-weight:400}
+  .bv{display:flex;align-items:baseline}
+  .sp{margin-left:auto;align-self:flex-end;flex:none;display:flex;align-items:flex-end;gap:1px;height:15px;margin-bottom:3px} .sp i{width:3px;background:var(--bc);opacity:.4;border-radius:1px}
+  .bv{font:400 19px/1.15 var(--sans);color:var(--ink);white-space:nowrap;margin-top:1px} .bv small{font-size:10px;color:var(--text-muted);margin-left:1px}
+  .bv i{font:500 9px var(--mono);font-style:normal;margin-left:5px;vertical-align:2px} .bv i.up{color:var(--green)} .bv i.dn{color:var(--red)}
+  .bs{font:400 9px/1.3 var(--mono);letter-spacing:-.02em;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bu{display:block;height:3px;border-radius:2px;background:#eee;margin-top:4px;overflow:hidden} .bu i{display:block;height:100%;background:var(--bc);border-radius:2px}
+  @media (max-width:700px){ #sumBar{flex-direction:column} .hero{width:auto} .cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .inf{font-size:8px;color:var(--ink3);border:1px solid var(--line);border-radius:3px;padding:0 2px;margin-left:2px;font-weight:400;line-height:1.3;white-space:nowrap;font-style:normal}
+  /* ── 主板 ── */
+  .main{flex:1;min-height:0;position:relative}
+  .board{position:relative;overflow:auto;height:100%;-webkit-overflow-scrolling:touch;background:var(--surface)}
+  .msg{padding:40px 20px;text-align:center;color:var(--text-muted);font-size:13px}
+  /* ── 日檢視（直版）：時間縱軸 × 老師欄 ── */
+  .vwrap{display:flex;position:relative;width:max-content;min-width:100%}
+  .vaxis{position:sticky;left:0;z-index:26;background:var(--surface);width:var(--axis-w);flex:none;border-right:1px solid var(--border)}
+  .vaxis .vc{position:sticky;top:0;height:var(--head-h);background:var(--dk);z-index:27;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+  .vaxis .vc b{font:700 11px/1.05 var(--sans)} .vaxis .vc hr{width:12px;height:1px;border:0;background:rgba(255,255,255,.4);margin:1px 0}
+  .vaxis .vc .wk{writing-mode:vertical-rl;font:500 9.5px/1 var(--sans);opacity:.85;margin-top:2px}
+  .vaxis .vt{position:relative}
+  .vaxis .hh{position:absolute;right:3px;font:500 10px var(--sans);color:var(--ink3);transform:translateY(-50%)}
+  .vbrand{flex:none;border-left:1px solid #fff}
+  .vbh{position:sticky;top:0;z-index:22;height:22px;background:var(--bc);color:#fff;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 3px;white-space:nowrap;overflow:hidden}
+  .vbh b{font-size:12px;font-weight:700;letter-spacing:.06em}
+  .vbh small{font:500 9px var(--sans);color:rgba(255,255,255,.78)}
+  .cnt{background:var(--badge);color:#fff;min-width:15px;height:15px;border-radius:8px;padding:0 3px;font:700 9.5px/15px var(--sans);text-align:center;box-shadow:0 0 0 1.5px #fff;font-style:normal;letter-spacing:0;display:inline-block;flex:none}
+  .vbrs{display:flex}
+  .vbr+.vbr{border-left:1px solid rgba(255,255,255,.55)}
+  .vsub{position:sticky;top:22px;z-index:21;height:15px;line-height:15px;background:color-mix(in srgb,var(--bc) 86%,#000);color:rgba(255,255,255,.9);font-size:9px;white-space:nowrap;overflow:hidden;text-align:center;letter-spacing:.04em}
+  .vcols{display:flex}
+  .vcol{flex:none;border-right:1px solid var(--border2)}
+  .vnm{position:sticky;top:37px;z-index:20;height:calc(var(--head-h) - 37px);width:100%;background:var(--bc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:3px 0 2px;overflow:hidden}
+  .vnm .zh{writing-mode:vertical-rl;font-weight:500;white-space:nowrap;line-height:1.05}
+  .vnm .cnt{min-width:13px;height:13px;line-height:13px;font-size:8.5px;border-radius:7px;padding:0 2px;box-shadow:0 0 0 1px rgba(255,255,255,.9)}
+  .vnm .c0{height:13px;flex:none}
+  .vnm.roam .zh{text-decoration:underline;text-underline-offset:2px}
+  .vnm.sel{box-shadow:inset 0 0 0 2px #fff}
+  .vlane{position:relative;background-color:var(--surface2);background-image:linear-gradient(to bottom,#dedede 1px,transparent 1px),linear-gradient(to bottom,#efefef 1px,transparent 1px)}
+  .vshift{position:absolute;left:0;right:0;background-color:var(--surface);background-image:linear-gradient(to bottom,#e4e4e4 1px,transparent 1px),linear-gradient(to bottom,#f1f1f1 1px,transparent 1px);background-position:0 var(--off,0)}
+  .vtyp{position:absolute;left:1px;right:1px;border:1px dashed var(--ink3);opacity:.55;border-radius:2px}
+  .bk{position:absolute;left:2px;right:2px;border-radius:3px;color:#2C2520;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2px;--dc:var(--d60);transition:filter .12s}
+  .bk:hover{filter:brightness(.95)}
+  .bk.d120{--dc:var(--d120)} .bk.d90{--dc:var(--d90)} .bk.d60{--dc:var(--d60)}
+  .k-booked{background:var(--dc);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+  .k-gone{background:var(--dc);box-shadow:inset 0 3px 0 var(--brand)}
+  .k-busy{background:repeating-linear-gradient(135deg,var(--dc) 0 3px,color-mix(in srgb,var(--dc) 45%,#fff) 3px 6px)}
+  .k-maybe{background:none;border:1px dashed #CFC6BF}
+  .k-unk{background:repeating-linear-gradient(135deg,rgba(60,45,39,.05) 0 2px,transparent 2px 6px);border:0}
+  .k-buf{background:rgba(120,100,90,.13);border-radius:0 0 3px 3px}
+  .bk.sel{outline:2px solid var(--badge);outline-offset:1px;z-index:3}
+  .bk .bl{writing-mode:vertical-rl;font-weight:600;line-height:1;letter-spacing:.06em;color:#3a2f29;white-space:nowrap;overflow:hidden;max-height:calc(100% - 3px);margin-top:1px;border-radius:2px}
+  .bk .bl s{text-decoration:none;font-weight:400;font-family:var(--mono);opacity:.75;margin-top:3px;letter-spacing:0}
+  .k-busy .bl{background:rgba(255,255,255,.62);padding:2px 0}
+  .k-gone .bl{margin-top:4px}
+  .k-maybe .bl,.k-unk .bl{color:var(--ink3);font-weight:400}
+  .bk .vdur{font:500 9px/1.2 var(--mono);background:rgba(255,255,255,.6);border-radius:3px;padding:1px 2px;white-space:nowrap}
+  .vcnt{position:absolute;left:2px;right:2px;border:1px dashed var(--bc);border-radius:3px;display:flex;align-items:flex-end}
+  .vcnt i{display:block;width:100%;background:color-mix(in srgb,var(--bc) 45%,transparent)}
+  .vnow{position:absolute;left:var(--axis-w);right:0;height:1px;background:var(--red);z-index:15;pointer-events:none}
+  .vnow::before{content:attr(data-t);position:sticky;left:0;display:inline-block;transform:translateY(-50%);background:var(--red);color:#fff;font:500 9px/15px var(--mono);padding:0 4px;border-radius:3px;margin-left:calc(-1 * var(--axis-w))}
+  /* ── 週／月檢視（橫版）：品牌互比＋老師排行 ── */
+  .rg{padding:8px 10px 24px;min-width:max-content}
+  .rgbar{display:flex;align-items:center;gap:8px;margin:0 0 8px;position:sticky;left:10px;flex-wrap:wrap;max-width:calc(100vw - 20px)}
+  .rg h3{margin:14px 0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--ink2);position:sticky;left:10px;display:inline-flex;align-items:center;gap:8px}
+  .rg h3 small{font-weight:400;color:var(--ink3);letter-spacing:0}
+  .charts{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;position:sticky;left:10px;margin-bottom:10px}
+  .charts.wide{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+  .ck{border:1px solid var(--border);border-radius:3px;background:var(--surface);padding:8px 10px 8px;min-width:0}
+  .ct{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;white-space:nowrap;overflow:hidden} .ct b{font-size:12px;letter-spacing:.08em;color:var(--ink)} .ct span{font-size:10.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis}
+  .lc .ax{font:400 10px var(--mono);fill:#A39A93} .lc .ax.td{fill:#6B625C;font-weight:500}
+  .lc .el{font:500 11px var(--sans);fill:#6B625C} .lc .el.me{font-weight:700;fill:#1D1A18} .lc .el .ev{font-family:var(--mono);fill:#1D1A18}
+  .lc .hit{cursor:pointer}
+  .bars{display:flex;flex-direction:column;gap:3px;padding-top:2px}
+  .br{display:grid;grid-template-columns:118px minmax(0,1fr) auto;align-items:center;gap:8px;height:16px;font-size:11px;cursor:default}
+  .br .bn{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;color:var(--ink)} .br .bn em{flex:none;width:15px;font:500 10px var(--mono);font-style:normal;color:var(--ink3);text-align:right} .br .bn small{font-size:9px;color:var(--ink3)}
+  .br.me .bn{font-weight:700}
+  .br .bt{display:block;height:12px} .br .bt i{display:block;height:100%;border-radius:0 4px 4px 0}
+  .br .bx{font:500 11px var(--mono);color:var(--ink);text-align:right;min-width:40px}
+  .br:hover .bt i{filter:brightness(.92)}
+  details.dt{margin-top:4px} details.dt summary{position:sticky;left:10px;display:inline-block;cursor:pointer;font-size:12px;color:var(--ink2);border:1px solid var(--border);border-radius:8px;padding:4px 12px;background:var(--surface);list-style:none;margin-bottom:6px} details.dt summary::-webkit-details-marker{display:none}
+  details.dt summary::before{content:'▸ '} details.dt[open] summary::before{content:'▾ '}
+  #tip{display:none;position:fixed;z-index:90;min-width:150px;max-width:260px;background:#2B211C;color:#fff;border-radius:6px;padding:7px 10px 8px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:400 11.5px/1.5 var(--sans);pointer-events:none}
+  #tip.open{display:block} #tip b{display:block;font-size:12px;margin-bottom:3px}
+  #tip .tr{display:flex;align-items:center;gap:6px;white-space:nowrap} #tip .tr i{width:7px;height:7px;border-radius:50%;flex:none} #tip .tr span{color:rgba(255,255,255,.72)} #tip .tr em{margin-left:auto;padding-left:14px;font-style:normal;font-family:var(--mono)} #tip .tr.me span,#tip .tr.me em{color:#fff;font-weight:700}
+  .ck.full{grid-column:1/-1}
+  .heats{display:grid;gap:10px 16px;margin-top:4px}
+  .hmh{display:flex;align-items:baseline;gap:8px;margin-bottom:3px;white-space:nowrap;overflow:hidden} .hmh b{font-size:11.5px;color:#fff;background:var(--bc);padding:0 7px;border-radius:3px;letter-spacing:.06em} .hmh span{font-size:10px;color:var(--ink2)}
+  .hmg{display:grid;grid-template-columns:16px repeat(17,minmax(0,1fr));gap:2px}
+  .hmg i{display:block;font-style:normal}
+  .hmg .hx{font:400 9px var(--mono);color:var(--ink3);height:11px;white-space:nowrap}
+  .hmg .hy{font:400 10px/14px var(--sans);color:var(--ink3);text-align:left}
+  .hmg .hc{height:14px;border-radius:2px;background:color-mix(in srgb,var(--bc) calc(var(--a) * 1%),#f3f0ed)}
+  .hmg .hc.na{background:repeating-linear-gradient(135deg,#f4f2f0 0 2px,#fff 2px 5px)}
+  .hmg .hc.pk{outline:2px solid var(--ink);outline-offset:-1px}
+  .hmg .hc:hover{outline:2px solid var(--ink2);outline-offset:-1px}
+  table.rt{border-collapse:separate;border-spacing:0;font-size:11px;background:var(--surface)}
+  .rt th,.rt td{height:26px;padding:0 4px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border2);font-family:var(--mono)}
+  .rt thead th{position:sticky;top:0;z-index:5;background:var(--dk);color:#fff;font:500 10px var(--sans);height:32px;line-height:1.15;text-align:center;border-bottom:0;cursor:default}
+  .rt thead th.dy{cursor:pointer;min-width:var(--cw)} .rt thead th.dy b{display:block;font:700 11px var(--mono)}
+  .rt thead th.wkd{background:#54433B} .rt thead th.tdy{background:var(--badge)}
+  .rt thead th.fut{opacity:.72}
+  .rt .nm{position:sticky;left:0;z-index:4;background:var(--surface);text-align:left;font-family:var(--sans);font-size:12px;min-width:118px;max-width:150px;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--border)}
+  .rt thead .nm{z-index:6;background:var(--dk);text-align:left;padding-left:8px}
+  .rt .nm .np{display:inline-block;background:var(--bc);color:#fff;font-weight:700;font-size:11px;padding:1px 7px;border-radius:3px;letter-spacing:.06em}
+  .rt .nm .rkn{display:inline-block;width:18px;font:500 10px var(--mono);color:var(--ink3)}
+  .rt .nm .bn{color:var(--ink3);font-size:9px;margin-left:4px}
+  .rt td.c{text-align:center;padding:0 1px;font-size:10px;color:var(--ink);min-width:var(--cw);background:color-mix(in srgb,var(--bc) calc(var(--a) * 1%),#fff)}
+  .rt td.c.fut{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 2px,transparent 2px 5px)}
+  .rt td.c.hi{color:#fff}
+  .rt td.c.na{background:var(--surface2);color:var(--ink3)}
+  .rt td.t{font-weight:500;color:var(--ink);border-left:1px solid var(--border);padding:0 7px}
+  .rt td.t.main{font-weight:700;background:#FBF7F4}
+  .rt th.t{padding:0 7px}
+  .rt tr.sum td{border-top:1px solid var(--ink3);font-weight:700;background:var(--surface2)} .rt tr.sum .nm{background:var(--surface2)}
+  .rt tr.me .nm{color:var(--brand-dark);font-weight:700}
+  .rt tbody tr:hover td.t,.rt tbody tr:hover .nm{background:#FBF7F4}
+  /* ── 點預約條出現的泡泡（沿用線上版深色彈出面板）── */
+  #pop{display:none;position:fixed;z-index:80;width:258px;max-width:calc(100vw - 16px);background:#2B211C;color:#fff;border-radius:8px;padding:10px 12px 11px;box-shadow:0 12px 34px rgba(0,0,0,.42);font:500 12px/1.5 var(--sans)}
+  #pop.open{display:block}
+  #pop .ph{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  #pop .ph b{font-size:14px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pop .ph button{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:11px;flex:none}
+  #pop .st{display:inline-block;background:var(--bc);color:#fff;font-weight:700;font-size:11px;padding:1px 8px;border-radius:3px;letter-spacing:.06em}
+  #pop .tm{font:700 15px var(--mono);margin:6px 0 2px}
+  #pop .tm small{font:400 11px var(--sans);color:rgba(255,255,255,.6);margin-left:6px}
+  #pop .r{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-top:1px solid rgba(255,255,255,.12);font-size:11.5px}
+  #pop .r span{color:rgba(255,255,255,.6);flex:none} #pop .r b{font-weight:500;text-align:right}
+  #pop p{margin:7px 0 0;font-size:11px;line-height:1.55;color:rgba(255,255,255,.72)}
+  #pop .more{margin-top:8px;width:100%;height:28px;border-radius:5px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:12px}
+  /* ══ 對齊顧客檔案系統：同一組色票（磚紅主色、暖色墨字）、Manrope 數字、選取＝淡磚紅底、卡片 12px 圓角 ══ */
+  :root{--mono:'Manrope','Noto Sans TC',sans-serif; --sans:'Manrope','Noto Sans TC',-apple-system,sans-serif;
+    --ink:#2C2520; --ink2:#6F625A; --ink3:#A08577; --line:#E8DDD6; --brand-light:#F8F2EE; --brand-bg:rgba(174,108,86,.07); --brand-bdr:rgba(174,108,86,.22);
+    --text-muted:#8C7B72; --radius:8px; --radius-lg:12px}
+  body{color:var(--ink)}
+  .brand{color:var(--ink)} .brand small{font-family:var(--sans);color:var(--brand);font-weight:500;letter-spacing:.06em}
+  .seg{border-color:var(--border);border-radius:var(--radius)} .seg button{font-weight:500}
+  .seg button[aria-pressed="true"]{background:var(--brand-bg);color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand-bdr)}
+  .hseg{border-radius:5px} .hseg button[aria-pressed="true"],.hseg.lens button[aria-pressed="true"]{background:var(--brand-bg);color:var(--brand);font-weight:600;box-shadow:inset 0 0 0 1px var(--brand-bdr)}
+  .tool,.datenav button{color:var(--text-muted);font-weight:500}
+  .hero{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .hp b{color:var(--brand);font-weight:600} .hr b{color:var(--ink)} .hr span,.hg{color:var(--text-muted)}
+  .bc{border:1px solid var(--border);border-top:3px solid var(--bc);border-radius:var(--radius);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .bc.me{background:var(--brand-light);border-color:var(--brand-bdr);border-top-color:var(--bc)}
+  .bh b{color:var(--ink);font-weight:600} .bv{color:var(--ink);font-weight:500;font-size:18px} .bv small,.bs{color:var(--text-muted)} .bs{font-weight:500}
+  .bh em{background:var(--brand-light);color:var(--ink3)} .bh em.g{background:var(--gold);color:#fff}
+  .bu{background:#F1ECE8}
+  .ck{border-radius:var(--radius-lg);box-shadow:0 1px 3px rgba(0,0,0,.05);padding:10px 12px}
+  .ct b{color:var(--ink);font-weight:700} .ct span{color:var(--ink3)}
+  .rg h3{color:var(--ink)} details.dt summary{color:var(--brand);border-color:var(--brand-bdr);background:var(--brand-bg);font-weight:500}
+  table.rt{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .rt thead th,.rt thead .nm{background:var(--brand-light);color:var(--brand-dark);font-weight:600;border-bottom:1px solid var(--brand-bdr)}
+  .rt thead th.wkd{background:#F1E6DF} .rt thead th.tdy{background:var(--brand);color:#fff}
+  .rt td.t.main,.rt tbody tr:hover td.t,.rt tbody tr:hover .nm{background:var(--brand-light)}
+  .rt tr.me .nm{color:var(--brand)} .rt .nm .np{border-radius:5px;font-weight:600}
+  .rt tr.sum td{border-top:1px solid var(--line)}
+  .vaxis .hh,.lc .ax{font-family:var(--sans)} .lc .ax{fill:#A08577} .lc .el{fill:#6F625A} .lc .el.me,.lc .el .ev{fill:#2C2520}
+  .hmh b{border-radius:5px;font-weight:600} .hmg .hc{background:color-mix(in srgb,var(--bc) calc(var(--a) * 1%),#F5EFEA)} .hmg .hc.pk{outline-color:var(--ink)}
+  .panel .ctx{background:var(--brand-light);color:var(--brand-dark)} .note{background:var(--brand-light)} .stars{color:var(--brand)}
+  .panel .kind{border-radius:5px}
+  .src .pulse{background:var(--green)} .src{font-family:var(--sans)}
+  .inf{border-color:var(--line);color:var(--ink3)}
+  /* ── 推理依據面板（overlay）── */
+  .panel{position:fixed;top:0;right:0;bottom:0;z-index:40;width:var(--panel-w);max-width:100vw;background:var(--surface);border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(0,0,0,.10);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .22s ease}
+  .panel.open{transform:none}
+  .panel .ctx{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-muted);background:var(--surface2)}
+  .panel .ctx button{padding:2px 8px;border-radius:6px;color:var(--text-muted);border:1px solid var(--border);background:var(--surface);font-size:12px}
+  .panel .body{padding:14px;overflow:auto;flex:1;font-size:13px}
+  .panel h3{margin:0 0 2px;font-size:17px} .panel h4{margin:16px 0 6px;font-size:12px;color:var(--ink3);font-weight:500;letter-spacing:.04em}
+  .panel .kind{display:inline-block;font-size:12px;padding:1px 9px;border-radius:10px;color:#fff;background:var(--c);margin:4px 0 8px}
+  .kv{display:grid;grid-template-columns:86px 1fr;gap:6px 10px;margin:8px 0}
+  .kv dt{color:var(--ink3);font-size:12px} .kv dd{margin:0} .mono{font-family:var(--mono)}
+  .note{margin:10px 0;color:var(--ink2);background:var(--surface2);border-radius:6px;padding:9px 11px;font-size:12.5px}
+  table.rel{border-collapse:collapse;width:100%;font-size:12px}
+  table.rel td,table.rel th{border-bottom:1px solid var(--line2);padding:6px 4px;text-align:left;vertical-align:top}
+  table.rel th{color:var(--ink3);font-weight:500}
+  .stars{font-family:var(--mono);white-space:nowrap;color:var(--brand-dark)}
+  .panel{border-left:1px solid var(--border)} .panel .ctx{background:var(--brand-light);color:var(--brand-dark)} .panel .ctx button{border-radius:var(--radius)} .note{background:var(--brand-light);border-radius:var(--radius)} .stars{color:var(--brand)} .panel .kind{border-radius:5px} .kv dt{color:var(--ink3)}
+  .cards.rv .bv{font-size:15px;letter-spacing:-.01em} .cards.rv .bv i{margin-left:3px}
+
+  /* ════ 對齊顧客檔案系統（滿意度頁 v37 的版面邏輯）：深色頂欄＋分頁 → 篩選列（膠囊分段）→ 白色卡片（h2＋說明）════ */
+  :root{--kt:#2C2520;--km:#6F625A;--kh:#A08577;--kbr:#E8DDD6;--kbg:#F1ECE8;--kbl:#F8F2EE;--dk:#3A2D27;--star:#E0A010;
+    --sans:Manrope,'Noto Sans TC',sans-serif;--mono:Manrope,'Noto Sans TC',sans-serif;--ink:#2C2520;--ink2:#6F625A;--ink3:#A08577;--border:#E8DDD6;--border2:#EFE7E1;--surface2:#F8F5F2;--text-muted:#6F625A}
+  html,body{background:var(--kbg);color:var(--kt);font:500 13px/1.5 Manrope,'Noto Sans TC',sans-serif}
+  header{background:var(--kbg);border-bottom:0}
+  .hdr{background:var(--dk);color:#fff;display:flex;align-items:center;gap:14px;padding:9px 14px}
+  .hdr b{font:800 14px Manrope,'Noto Sans TC',sans-serif;letter-spacing:.02em;white-space:nowrap}
+  .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0} .tabs::-webkit-scrollbar{display:none}
+  .tabs span{padding:5px 11px;border-radius:8px;font-weight:700;font-size:12.5px;color:#D9CCC3;white-space:nowrap}
+  .tabs span.on{background:#fff;color:var(--kt)}
+  .upd{margin-left:auto;display:flex;align-items:center;gap:6px;font:500 10px Manrope,'Noto Sans TC',sans-serif;color:#D9CCC3;white-space:nowrap}
+  .upd i{width:6px;height:6px;border-radius:50%;background:#7CFFB2}
+  .top{max-width:1180px;margin:0 auto;padding:10px 12px 8px}
+  .fbar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:8px}
+  .seg{display:inline-flex;background:#E7DED7;border:0;border-radius:9px;padding:2px;overflow:visible}
+  .seg button{border:0;background:transparent;border-radius:7px;height:auto;padding:4px 11px;font-weight:700;font-size:12px;color:var(--km);white-space:nowrap;box-shadow:none}
+  .seg button+button{border-left:0}
+  .seg button[aria-pressed="true"]{background:#fff;color:var(--kt);box-shadow:0 1px 2px rgba(60,40,30,.15)}
+  .seg button:disabled{opacity:.4;cursor:default}
+  .seg.datenav{align-items:center;gap:0;font-family:inherit;position:relative}
+  .seg.datenav button{width:auto;height:auto;border:0;background:transparent;color:var(--km);font-size:13px;padding:3px 9px}
+  .seg.datenav .d{background:#fff;color:var(--kt);border-radius:7px;padding:4px 11px;font-weight:800;font-size:12px;box-shadow:0 1px 2px rgba(60,40,30,.15);cursor:pointer}
+  .seg.datenav .today{font-size:12px} .seg.datenav input[type=date]{left:30px;width:110px;height:26px}
+  .ib{height:30px;border-radius:9px;border:1px solid var(--kbr);background:#fff;color:var(--kt);font:700 12px Manrope,'Noto Sans TC';padding:0 11px;cursor:pointer;margin-left:auto}
+  .card{background:#fff;border:1px solid var(--kbr);border-radius:12px}
+  h2{margin:0;font:800 15px/1.3 Manrope,'Noto Sans TC',sans-serif;color:var(--kt)}
+  .lead{margin:1px 0 0;font-size:11.5px;color:var(--km)}
+  .ttl{font:500 9.5px 'Noto Sans TC',sans-serif;color:var(--kh);letter-spacing:.04em;white-space:nowrap;font-style:normal}
+  .ft{color:var(--kh);font-size:9.5px;white-space:nowrap}
+  /* 市場排行卡 */
+  #sumBar{display:block;padding:10px 12px 12px;gap:0} #sumBar:empty{display:none}
+  .rkh{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .rkb{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  @media (min-width:1000px){ .rkb{grid-template-columns:212px minmax(0,1fr);align-items:stretch} .hero{flex-direction:row} }
+  .hero{width:auto;flex:none;display:flex;align-items:center;gap:10px;border:0;border-radius:10px;background:var(--kbl);box-shadow:none;padding:7px 12px}
+  .hp{width:52px;height:52px} .hp svg{width:52px;height:52px} .hp b{font:800 15px/1 Manrope;color:var(--kt)} .hp b small{font:700 9px Manrope;margin:4px 0 0 1px;color:var(--km)}
+  .hp b.up{color:#2a7d4f} .hp b.dn{color:#B3261E}
+  .hr{margin:0;gap:8px;align-items:baseline} .hr b{font:800 16px/1.25 Manrope,'Noto Sans TC',sans-serif;color:var(--kt)} .hr span{font:500 10.5px 'Noto Sans TC',sans-serif;color:var(--kh);letter-spacing:.04em}
+  .hg{font-size:11.5px;color:var(--km);min-height:0}
+  .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .tl{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-width:0;background:#fff;border:1px solid var(--kbr);border-radius:10px;overflow:hidden;padding:0;transition:opacity .15s,box-shadow .15s;font:inherit;color:inherit}
+  .tl .th{display:flex;align-items:center;gap:5px;padding:4px 7px;background:color-mix(in srgb,var(--bc) 12%,#fff);min-width:0}
+  .tl .rkn{flex:none;font:800 10px/16px Manrope;font-style:normal;background:var(--kt);color:#fff;border-radius:999px;min-width:16px;height:16px;text-align:center}
+  .tl .rkn.g{background:var(--star)}
+  .tl .dt{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bc)}
+  .tl .th b{font:700 12px/1.3 Manrope,'Noto Sans TC',sans-serif;color:var(--kt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .tl .th b sup{font:500 8px 'Noto Sans TC';color:var(--kh)}
+  .dl{margin-left:auto;flex:none;font:700 9.5px/15px Manrope,'Noto Sans TC';font-style:normal;border-radius:999px;padding:0 5px;background:#F1ECE8;color:var(--km);white-space:nowrap}
+  .dl.up{color:#2a7d4f;background:#E3F1E7} .dl.dn{color:#B3261E;background:#F9E3E1} .dl.hot{color:#fff;background:#B84E2C}
+  .tl .tv{display:flex;align-items:baseline;padding:5px 8px 0;font:800 20px/1.15 Manrope,'Noto Sans TC',sans-serif;color:var(--kt);white-space:nowrap}
+  .tl .tv small{font:700 10px Manrope,'Noto Sans TC';color:var(--km);margin-left:2px}
+  .tl .tv .up{color:#2a7d4f} .tl .tv .dn{color:#B3261E}
+  .tiles.rv .tv{font-size:17px}
+  .tl .tg{display:flex;flex-wrap:wrap;gap:0 8px;padding:1px 8px 6px;font:700 11px/1.55 Manrope,'Noto Sans TC',sans-serif;color:var(--kt);min-height:34px;align-content:flex-start}
+  .tl .tg span{white-space:nowrap} .tl .tg .ttl{margin-right:3px}
+  .tl .tu{display:block;height:3px;background:#F1ECE8;margin-top:auto} .tl .tu i{display:block;height:100%;background:var(--bc)}
+  .tl.me{border-color:#C9A58F;box-shadow:0 0 0 1px #C9A58F}
+  .tl.on{box-shadow:0 0 0 2px var(--kt)} .tl.dim{opacity:.4}
+  .tl .sp{margin-left:auto;align-self:flex-end;margin-bottom:3px}
+  @media (max-width:640px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  /* 主板：日檢視整個捲動區是一張卡片；週月是一張張卡片 */
+  .main{max-width:1180px;width:100%;margin:0 auto;padding:0 12px 12px}
+  .board{background:transparent;border-radius:12px}
+  .board.daycard{background:#fff;border:1px solid var(--kbr)}
+  .rg{padding:0 0 24px} .rgbar{position:static;max-width:none;margin-bottom:8px} .charts{position:static;margin-bottom:10px}
+  .ck{border:1px solid var(--kbr);border-radius:12px;box-shadow:none;padding:11px 13px 12px;background:#fff}
+  .ct{margin-bottom:6px} .ct b{font:800 15px/1.3 Manrope,'Noto Sans TC',sans-serif;letter-spacing:0;color:var(--kt)} .ct span{font-size:11.5px;color:var(--km)}
+  .lc .ax{font-family:Manrope,'Noto Sans TC',sans-serif;fill:#A08577;font-weight:500} .lc .el{font-family:Manrope,'Noto Sans TC',sans-serif;font-weight:600;fill:#6F625A} .lc .el.me{font-weight:800;fill:#2C2520} .lc .el .ev{font-weight:800;fill:#2C2520}
+  .br{font-size:12px;height:18px} .br .bn{font-weight:700} .br .bn em{font:800 10px Manrope;color:var(--kh)} .br .bn small{font:500 9.5px 'Noto Sans TC';color:var(--kh)} .br .bx{font:800 12px Manrope;color:var(--kt)}
+  .br .bt i{border-radius:0 5px 5px 0}
+  .hmh b{font:700 11.5px Manrope,'Noto Sans TC';border-radius:999px;padding:1px 9px} .hmh span{font-size:11px;color:var(--km)}
+  .hmg .hx,.hmg .hy{font-family:Manrope,'Noto Sans TC',sans-serif;color:var(--kh);font-weight:500}
+  .hmg .hc{background:color-mix(in srgb,var(--bc) calc(var(--a) * 1%),#F1ECE8);border-radius:3px}
+  details.dt summary{position:static;border:1px solid var(--kbr);background:#fff;color:var(--kt);font:700 12px Manrope,'Noto Sans TC';border-radius:9px;padding:6px 13px}
+  .rg h3{position:static;font:800 15px/1.3 Manrope,'Noto Sans TC',sans-serif;letter-spacing:0;color:var(--kt)} .rg h3 small{font:500 11.5px Manrope,'Noto Sans TC';color:var(--km)}
+  table.rt{border:1px solid var(--kbr);border-radius:12px;font-family:Manrope,'Noto Sans TC',sans-serif}
+  .rt th,.rt td{font-family:Manrope,'Noto Sans TC',sans-serif;font-weight:600;border-bottom-color:#EFE7E1}
+  .rt thead th,.rt thead .nm{background:var(--kbl);color:var(--km);font:700 11px Manrope,'Noto Sans TC';border-bottom:1px solid var(--kbr)}
+  .rt thead th.wkd{background:#F1E9E3} .rt thead th.tdy{background:var(--dk);color:#fff}
+  .rt .nm{font-weight:700;border-right-color:var(--kbr)} .rt .nm .np{border-radius:999px;font:700 11px Manrope,'Noto Sans TC';padding:1px 9px} .rt .nm .rkn{font:800 10px Manrope;color:var(--kh)}
+  .rt td.t{font-weight:800;border-left-color:var(--kbr)} .rt td.t.main,.rt tbody tr:hover td.t,.rt tbody tr:hover .nm{background:var(--kbl)}
+  .rt tr.me .nm{color:var(--kt)} .rt tr.sum td,.rt tr.sum .nm{background:#F8F5F2;border-top:1px solid var(--kbr)}
+  /* 日檢視表頭字體 */
+  .vbh b{font:800 12px Manrope,'Noto Sans TC',sans-serif;letter-spacing:.04em} .vbh small{font:600 9px Manrope,'Noto Sans TC'}
+  .vsub{font:600 9px/15px Manrope,'Noto Sans TC',sans-serif} .vnm .zh{font-weight:700} .vaxis .hh{font:600 10px Manrope;color:var(--kh)}
+  .bk .bl{font-family:Manrope,'Noto Sans TC',sans-serif;font-weight:700} .bk .bl s{font-family:Manrope;font-weight:600}
+  .cnt{font-family:Manrope,'Noto Sans TC',sans-serif;font-weight:800}
+  .vaxis{background:#fff} .vlane{background-color:#F8F5F2} .vshift{background-color:#fff}
+  /* 提示與泡泡：系統的白色資訊框 */
+  #tip,#pop{background:#fff;color:var(--km);border:1px solid var(--kbr);border-radius:10px;box-shadow:0 8px 24px rgba(58,45,39,.18);font:500 11.5px/1.6 Manrope,'Noto Sans TC',sans-serif}
+  #tip b{color:var(--kt);font-weight:800} #tip .tr span{color:var(--km)} #tip .tr em{color:var(--kt);font-weight:800;font-family:Manrope} #tip .tr.me span,#tip .tr.me em{color:var(--kt);font-weight:800}
+  #pop .ph b{color:var(--kt);font:800 15px Manrope,'Noto Sans TC'} #pop .ph span{color:var(--kh)!important} #pop .ph button{background:#F1ECE8;color:var(--km)}
+  #pop .st{border-radius:999px;font:700 11px Manrope,'Noto Sans TC';padding:1px 9px} #pop .tm{color:var(--kt);font:800 16px Manrope} #pop .tm small{color:var(--kh);font:500 11px 'Noto Sans TC'}
+  #pop .r{border-top:1px solid #EFE7E1} #pop .r span{color:var(--kh);font:500 10.5px 'Noto Sans TC'} #pop .r b{color:var(--kt);font-weight:700}
+  #pop p{color:var(--km)} #pop .more{border:1px solid var(--kbr);background:var(--kbl);color:var(--kt);font:700 12px Manrope,'Noto Sans TC';border-radius:9px;height:30px}
+  .panel{border-left:1px solid var(--kbr);font-family:Manrope,'Noto Sans TC',sans-serif} .panel .ctx{background:var(--kbl);color:var(--km);border-bottom-color:var(--kbr)} .panel .ctx button{border-color:var(--kbr);border-radius:9px;font-weight:700;color:var(--kt)}
+  .panel h3{font:800 17px Manrope,'Noto Sans TC';color:var(--kt)} .panel h4{font:500 10px 'Noto Sans TC';color:var(--kh)} .kv dt{font:500 10.5px 'Noto Sans TC';color:var(--kh)} .kv dd{font-weight:700;color:var(--kt)} .mono{font-family:Manrope,'Noto Sans TC',sans-serif}
+  .panel .kind{border-radius:999px;font-weight:700} .note{background:var(--kbl);border-radius:10px;color:var(--km)} .stars{color:var(--star)}
+  .msg{color:var(--kh)}
+  .tl .tv .dl{margin-left:6px;align-self:center} .tl .tv .sp{margin-left:auto}
+  .hero{padding:5px 12px} .hp,.hp svg{width:44px;height:44px} .hp b{font-size:13px}
+  #sumBar{padding:9px 12px 10px} .rkh{margin-bottom:6px} .tl .tg{min-height:0;padding-bottom:5px}
+  .ldk{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 10.5px 'Noto Sans TC',sans-serif;color:var(--km);margin:2px 0 8px} .ldk span{display:inline-flex;align-items:center;gap:5px} .ldk i{width:12px;height:9px;border-radius:2px}
+  .lds{display:flex;flex-direction:column;gap:6px}
+  .ld{display:grid;grid-template-columns:78px minmax(0,1fr) 168px;align-items:center;gap:10px}
+  .ldn{display:flex;align-items:center;gap:6px;font:700 12px Manrope,'Noto Sans TC',sans-serif;color:var(--kt);white-space:nowrap} .ldn .dt{width:7px;height:7px;border-radius:50%;flex:none}
+  .ldb{display:flex;gap:2px;height:20px;background:#F1ECE8;border-radius:5px;overflow:hidden}
+  .ldb i{display:flex;align-items:center;justify-content:center;font:700 10px Manrope;font-style:normal;min-width:2px;cursor:default}
+  .ldb .none{font:500 10.5px 'Noto Sans TC';font-style:normal;color:var(--kh);padding:0 9px;line-height:20px}
+  .ldm{font:500 11px Manrope,'Noto Sans TC',sans-serif;color:var(--km);white-space:nowrap} .ldm b{font-weight:800;color:var(--kt)} .ldm small{font:500 9.5px 'Noto Sans TC';color:var(--kh);margin-left:6px}
+  @media (max-width:640px){ .ld{grid-template-columns:64px minmax(0,1fr)} .ldm{grid-column:2} }
+
+  /* ════ 觸控優先（iPad）：沒有「滑鼠滑過」這種狀態——所有補充資訊都是點一下才出現的資訊框，尺寸維持系統原樣 ════ */
+  button,.tl,.bk,.vnm,.hc,.br,.ldb i,.rt th.dy,[data-ti]{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .bk:hover,.br:hover .bt i{filter:none} .hmg .hc:hover{outline:0} .rt tbody tr:hover td.t,.rt tbody tr:hover .nm{background:inherit}
+  .tl:active,.seg button:active,.ib:active,.bk:active{filter:brightness(.95)}
+  [data-ti]{cursor:pointer}
+  #tip{pointer-events:auto;padding:9px 12px 10px}
+  #tip .go{display:block;width:100%;margin:2px 0 7px;height:30px;border:1px solid var(--kbr);background:var(--kbl);color:var(--kt);border-radius:9px;font:700 12px Manrope,'Noto Sans TC',sans-serif}
+  .tl.pk{box-shadow:0 0 0 2px var(--kt)}
+  #tip .go.flt{height:30px}
+  /* 每個點出來的資訊框右上角都有關閉鈕（跟泡泡、右側面板同一款） */
+  #tip .tx{position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:50%;background:#F1ECE8;color:var(--km);font-size:11px;line-height:22px;padding:0}
+  #tip > b:first-of-type{padding-right:26px;min-height:20px}
+  .fgrp{display:inline-flex;align-items:center;gap:6px}
+  .fl{font:500 10.5px 'Noto Sans TC',sans-serif;color:var(--kh);letter-spacing:.06em;white-space:nowrap}
+  .tl .tg{flex-direction:column;flex-wrap:nowrap;gap:0} .tl .tg span{display:flex;justify-content:space-between;gap:6px} .tl .tg .ttl{margin-right:0}
+  /* ── 說明書（全頁浮層）── */
+  #man{display:none;position:fixed;inset:0;z-index:95;background:rgba(44,37,32,.45);overflow:auto;-webkit-overflow-scrolling:touch;padding:18px 12px 40px}
+  #man.open{display:block}
+  .mbox{max-width:860px;margin:0 auto;background:#fff;border:1px solid var(--kbr);border-radius:14px;box-shadow:0 16px 50px rgba(58,45,39,.25)}
+  .mhd{position:sticky;top:-18px;z-index:2;display:flex;align-items:baseline;gap:10px;padding:13px 16px 11px;background:#fff;border-bottom:1px solid var(--kbr);border-radius:14px 14px 0 0}
+  .mhd b{font:800 16px Manrope,'Noto Sans TC',sans-serif;color:var(--kt)} .mhd span{font-size:11px;color:var(--kh);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mhd button{flex:none;align-self:center;width:28px;height:28px;border-radius:50%;background:#F1ECE8;color:var(--km);font-size:12px}
+  .mbd{padding:4px 18px 20px;font-size:13px;line-height:1.7;color:var(--km)}
+  .mbd h3{margin:18px 0 6px;font:800 15px/1.3 Manrope,'Noto Sans TC',sans-serif;color:var(--kt)}
+  .mbd p{margin:0 0 6px} .mbd b{color:var(--kt);font-weight:700} .mbd ul{margin:0;padding-left:18px} .mbd li{margin:2px 0}
+  .mbd .fn{font-size:11px;color:var(--kh);margin-top:5px}
+  table.mt{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--kbr);border-radius:10px;overflow:hidden;font-size:12px;line-height:1.6}
+  .mt th{background:var(--kbl);color:var(--km);font:700 11px Manrope,'Noto Sans TC';text-align:left;padding:6px 9px;border-bottom:1px solid var(--kbr);white-space:nowrap}
+  .mt td{padding:7px 9px;border-bottom:1px solid #EFE7E1;vertical-align:top;color:var(--km)} .mt tr:last-child td{border-bottom:0}
+  .mt td.bn{white-space:nowrap;font-weight:700;color:var(--kt)} .mt td.bn .dt{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+  .mt td.st{white-space:nowrap;color:var(--star);letter-spacing:-1px}
+  @media (max-width:700px){ .mbd{padding:4px 12px 16px} table.mt{font-size:11.5px} .mt th,.mt td{padding:6px 7px} }
+  .qcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px;margin-top:8px}
+  .qc{border:1px solid var(--kbr);border-radius:12px;overflow:hidden;background:#fff}
+  .qh{display:flex;align-items:center;gap:8px;padding:7px 11px;background:color-mix(in srgb,var(--bc) 12%,#fff)}
+  .qh b{font:800 14px Manrope,'Noto Sans TC',sans-serif;color:var(--kt)} .qh .st{color:var(--star);font-size:12px;letter-spacing:-1px} .qh .sys{margin-left:auto;font:500 10.5px 'Noto Sans TC';color:var(--km)}
+  .qk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 11px 4px} .qk span{font:800 15px/1.2 Manrope,'Noto Sans TC';color:var(--kt);display:flex;flex-direction:column;gap:1px}
+  .qc dl{display:grid;grid-template-columns:70px minmax(0,1fr);gap:3px 8px;margin:4px 11px 8px;font-size:12px;line-height:1.55}
+  .qc dt{font:500 10.5px/1.9 'Noto Sans TC';color:var(--kh);white-space:nowrap} .qc dd{margin:0;color:var(--km)}
+  table.qa{width:100%;border-collapse:collapse;border-top:1px solid var(--kbr);font-size:11px;table-layout:fixed}
+  .qa th{background:var(--kbl);color:var(--kh);font:500 9.5px 'Noto Sans TC';padding:4px 3px;text-align:center;border-right:1px solid #EFE7E1} .qa th:last-child,.qa td:last-child{border-right:0}
+  .qa td{padding:5px 3px;text-align:center;font:700 11px/1.35 Manrope,'Noto Sans TC';color:var(--kt);border-right:1px solid #EFE7E1;vertical-align:middle}
+  .pgx{margin:14px 0 4px;border:1px solid var(--kbr);border-radius:12px;padding:12px 14px 10px;background:var(--kbl)}
+  .pgh{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .pgh b{display:block;font:800 15px/1.3 Manrope,'Noto Sans TC',sans-serif;color:var(--kt)} .pgh span{font-size:11.5px;color:var(--km)}
+  .pgh em{font:800 30px/1 Manrope;font-style:normal;color:var(--brand,#AE6C56)} .pgh em small{font-size:13px;margin-left:1px}
+  .pgb{position:relative;height:12px;border-radius:999px;background:#E7DED7;margin:34px 6px 30px}
+  .pgb > i{display:block;height:100%;border-radius:999px;background:#AE6C56;min-width:8px}
+  .pgb u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff;text-decoration:none}
+  .pgb u s{position:absolute;top:22px;left:50%;transform:translateX(-50%);white-space:nowrap;font:500 10px 'Noto Sans TC',sans-serif;color:var(--kh);text-decoration:none}
+  .pgb u:last-of-type s{left:auto;right:-6px;transform:none}
+  .pgb .now{position:absolute;top:-5px;width:2px;height:22px;margin-left:-1px;background:var(--kt)}
+  .pgb .now s{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 10.5px Manrope,'Noto Sans TC';color:var(--kt);text-decoration:none;background:#fff;border:1px solid var(--kbr);border-radius:999px;padding:1px 8px}
+  .pgb .now[style*="left:3."] s,.pgb .now[style*="left:7."] s{left:-6px;transform:none}
+  .pgl{display:flex;flex-direction:column;gap:7px}
+  .pgi{display:grid;grid-template-columns:124px minmax(60px,1fr) 190px;align-items:center;gap:4px 10px}
+  .pgi .n{font:700 12px Manrope,'Noto Sans TC';color:var(--kt);white-space:nowrap}
+  .pgi .b{display:block;height:8px;border-radius:999px;background:#E7DED7;overflow:hidden} .pgi .b i{display:block;height:100%;border-radius:999px;background:#AE6C56}
+  .pgi .v{font:700 11.5px Manrope,'Noto Sans TC';color:var(--kt);white-space:nowrap;text-align:right}
+  .pgi .d{grid-column:1/-1;font:500 10.5px/1.4 'Noto Sans TC';color:var(--kh);margin-top:-3px}
+  @media (max-width:640px){ .pgi{grid-template-columns:104px minmax(40px,1fr)} .pgi .v{grid-column:1/-1;text-align:left} }
+  .pgb{margin:10px 0 8px} .pgm{display:flex;flex-wrap:wrap;gap:5px 8px;margin:0 0 12px;font:500 11px Manrope,'Noto Sans TC',sans-serif;color:var(--km)}
+  .pgm span{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--kbr);border-radius:999px;padding:2px 10px 2px 3px} .pgm span:first-child{padding-left:10px} .pgm b{color:var(--kt);font-weight:800}
+  .pgm i{font:800 10px Manrope;font-style:normal;background:#F1ECE8;color:var(--km);border-radius:999px;padding:1px 7px} .pgm .ok i{background:#2a7d4f;color:#fff}
+  /* 各品牌比較表：第一欄固定，可左右滑 */
+  .cmpw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--kbr);border-radius:12px;margin-top:8px}
+  table.cmp{border-collapse:separate;border-spacing:0;min-width:900px;width:100%;font-size:11.5px;line-height:1.55;table-layout:fixed}
+  .cmp th,.cmp td{padding:6px 8px;border-bottom:1px solid #EFE7E1;border-right:1px solid #EFE7E1;vertical-align:top;text-align:left;color:var(--km)}
+  .cmp tr > :last-child{border-right:0} .cmp tbody tr:last-child > *{border-bottom:0}
+  .cmp tbody th,.cmp thead th:first-child{position:sticky;left:0;z-index:1;width:92px;background:#fff;font:700 11px/1.5 Manrope,'Noto Sans TC';color:var(--kt);white-space:nowrap}
+  .cmp thead th{background:color-mix(in srgb,var(--bc,#fff) 13%,#fff);text-align:center;padding:7px 6px;border-bottom:1px solid var(--kbr)} .cmp thead th b{font:800 13px Manrope,'Noto Sans TC';color:var(--kt)}
+  .cmp thead th:first-child{background:#fff}
+  .cmp tr.sec th{position:static;background:var(--kbl);color:var(--km);font:700 10.5px 'Noto Sans TC';letter-spacing:.06em;padding:4px 8px;width:auto}
+  .cmp tr.big td,.cmp tr.acc td,.cmp tr.num td{text-align:center;font:800 12.5px/1.4 Manrope,'Noto Sans TC';color:var(--kt)}
+  .cmp .st{color:var(--star);letter-spacing:-1px;font-size:13px}
+  .mbox{max-width:1080px} table.cmp{min-width:700px} .cmp tbody th,.cmp thead th:first-child{width:84px} .cmp th,.cmp td{padding:6px 7px}
+  /* 進度條調細 */
+  .pgb{height:6px;margin:12px 0 9px} .pgb > i{min-width:6px}
+  .pgi .b{height:4px} .pgi{gap:3px 10px} .pgi .d em{font-style:normal;color:#B8A397}
+  .cmp tr.grd td{text-align:center} .cmp tr.grd span{display:inline-block;font:700 10.5px Manrope,'Noto Sans TC';border-radius:999px;padding:1px 9px}
+  .g1{background:#E3F1E7;color:#2a7d4f} .g2{background:#EAF0E0;color:#55702A} .g3{background:#FBF0DC;color:#8B6914} .g4{background:#F9E3E1;color:#B3261E} .g0{background:#F1ECE8;color:var(--km)}
+  .pgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:0 0 12px;padding:9px 12px;background:#fff;border:1px solid var(--kbr);border-radius:10px}
+  .pgs div{display:flex;flex-direction:column;min-width:0} .pgs b{font:800 15px/1.3 Manrope,'Noto Sans TC',sans-serif;color:var(--kt);display:inline} .pgs small{font:700 10px Manrope,'Noto Sans TC';color:var(--km)}
+  .pgs span{font:500 10.5px/1.5 'Noto Sans TC',sans-serif;color:var(--kh)}
+  /* 老師頭像（圓形；沒有照片時顯示名字第一個字） */
+  .pav{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:50%;overflow:hidden;background:#F1ECE8;color:var(--km);font-weight:700;font-family:Manrope,'Noto Sans TC',sans-serif;box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
+  .pav i{font-style:normal;line-height:1} .pav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .vnm .pw{position:relative;display:block;flex:none;margin-top:1px} .vnm .pw .cnt{position:absolute;top:-4px;right:-7px}
+  .vnm .zh.hz{writing-mode:horizontal-tb;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:clip}
+  .ph2{display:flex;align-items:center;gap:12px;margin-bottom:6px} .ph2 h3{margin:0 0 3px} .ph2 .pav{box-shadow:0 0 0 1px var(--kbr)} .ph2 .kind{margin:0}
+  #pop .ph .pav{box-shadow:0 0 0 1px var(--kbr)} .br .bn .pav{box-shadow:0 0 0 1px var(--kbr);align-self:center}
+  .br .bn{align-items:center}
+  .vnm > .pav{box-shadow:0 0 0 1px rgba(255,255,255,.8);margin-top:1px}
+  body.embedded .hdr{display:none} body.embedded .top{padding-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr"><b>小泰空</b>
+    <div class="tabs"><span>🕒 時間軸</span><span>🗂️ 顧客檔案</span><span>⭐ 滿意度</span><span>📷 每日上傳</span><span>💰 匯款總結</span><span class="on">📊 市場監控</span></div>
+    <span class="upd"><i></i><span id="src"></span></span>
+  </div>
+  <div class="top">
+    <div class="fbar">
+      <div class="seg" id="viewSeg"><button data-v="day">日</button><button data-v="week">週</button><button data-v="month">月</button></div>
+      <div class="seg datenav">
+        <button id="prev" aria-label="往前">‹</button>
+        <span class="d" id="dateLabel"></span>
+        <input type="date" id="datePick" aria-label="跳到某一天">
+        <button id="next" aria-label="往後">›</button>
+        <button class="today" id="todayBtn">今天</button>
+      </div>
+      <div class="fgrp"><span class="fl">指標</span><div class="seg" id="metSeg"><button data-h="booked">被約時數</button><button data-h="open">開放預約時數</button><button data-h="cnt">預約筆數</button><button data-h="rev">推估營收</button><button data-h="util">時間利用率</button></div></div>
+      <div class="fgrp"><span class="fl">排序</span><div class="seg" id="lensSeg"><button data-l="rank">依數字高低</button><button data-l="chg">跟上週比</button></div></div>
+      <button class="ib" id="infoBtn">說明</button>
+    </div>
+    <section class="card rank" id="sumBar"></section>
+  </div>
+</header>
+<div class="main">
+  <div class="board" id="board"><div id="grid"></div></div>
+</div>
+<div id="man"><div class="mbox"><div class="mhd"><b>市場監控說明書</b><span id="manSub"></span><button id="manX" aria-label="關閉">✕</button></div><div class="mbd" id="manBody"></div></div></div>
+<div id="pop"></div>
+<div id="tip"></div>
+<aside class="panel" id="panel">
+  <div class="ctx"><span id="ctxText">推理依據</span><span><button id="pBack">說明書</button> <button id="pClose" aria-label="關閉">✕</button></span></div>
+  <div class="body" id="pBody"></div>
+</aside>
+<script type="module">
+// ════ 顧客檔案系統版：開啟時才從 Supabase 讀資料 ════
+const SB_URL = 'https://lyphciitrhfomquorhfm.supabase.co';
+const SB_KEY = 'sb_publishable_NtQAoLti9eHmRKkEEYUXjA_LOklBecI';      // 公開金鑰（主系統前端同一把），權限由登入者的權杖決定
+const EMBEDDED = window.self !== window.top;
+if(EMBEDDED) document.body.classList.add('embedded');
+// 登入：不建立自己的 auth client（兩個 client 同時刷新會互相踢掉登入），直接讀主系統寫在 localStorage 的 session
+const AUTH_KEY = 'sb-lyphciitrhfomquorhfm-auth-token';
+function storedToken(){ try{ const j=JSON.parse(localStorage.getItem(AUTH_KEY)||'null'); return j?.access_token||null; }catch{ return null; } }
+function tokenExp(tk){ try{ return JSON.parse(atob(tk.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000; }catch{ return 0; } }
+let _forceTok = false;
+function askParentToken(force){ return new Promise(res=>{ const id=Math.random().toString(36).slice(2);
+  const h=e=>{ if(e.origin===location.origin&&e.data&&e.data.type==='spacethai:token'&&e.data.id===id){ window.removeEventListener('message',h); res(e.data.token||null); } };
+  window.addEventListener('message',h);
+  try{ window.parent.postMessage({ type:'spacethai:get-token', id, force:!!force }, location.origin); }catch{ res(null); }
+  setTimeout(()=>{ window.removeEventListener('message',h); res(null); },8000); }); }
+async function getToken(){ const t=storedToken();
+  if(EMBEDDED){ const force=_forceTok; _forceTok=false; if(!force && t && tokenExp(t)-Date.now()>60000) return t; const p=await askParentToken(force); return p||t; }
+  return t && tokenExp(t) > Date.now() ? t : null; }
+async function rest(path, retry=true){
+  const token = await getToken(); if(!token) throw Object.assign(new Error('noauth'),{noauth:true});
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, { headers:{ apikey:SB_KEY, Authorization:`Bearer ${token}` } });
+  if(r.status===401 && retry){ _forceTok=true; return rest(path,false); }      // 主系統可能正在刷新權杖
+  if(!r.ok) throw new Error('rest '+r.status);
+  return r.json(); }
+const _tk = () => { const d=new Date(Date.now()+8*3600e3); return d.toISOString().slice(0,10); };
+function _msg(html){ const g=document.getElementById('grid'); if(g) g.innerHTML = `<div class="msg" style="padding:70px 20px;font-size:14px;line-height:1.9">${html}</div>`; }
+
+// 小泰空真實結帳：只取加總需要的欄位（不含顧客編號、姓名、備註）
+const XACT = {};       // 'YYYY-MM-DD|店|老師單字' → {n, mins, rev, pay}
+async function loadActual(from, to){
+  for(let off=0; off<20000; off+=1000){
+    const rows = await rest(`records?select=date,store,staff_name_legacy,price,therapist_pay,duration,is_draft&date=gte.${from}&date=lte.${to}&order=date.asc,id.asc&limit=1000&offset=${off}`);
+    for(const r of rows){ if(r.is_draft) continue;
+      const k = `${r.date}|${r.store}|${r.staff_name_legacy||'?'}`, a = XACT[k] || (XACT[k] = {n:0, mins:0, rev:0, pay:0});
+      a.n++; a.mins += r.duration||0; a.rev += r.price||0; a.pay += r.therapist_pay||0; }
+    if(rows.length < 1000) break; }
+}
+function applyActualDay(date, day){        // 把真實值掛到那一天小泰空每位老師的列上
+  for(const r of (day.rows||[])){ if(r.brand!=='xtk') continue; const a = XACT[`${date}|${r.branch}|${String(r.name).split(' ')[0]}`]; if(a) r.act = a; else delete r.act; }
+  return day; }
+function applyActualStats(stats, today){   // 每日累計與校正數字改用即時讀到的真實值
+  const cal = {days:0, revEst:0, revAct:0, cntEst:0, cntAct:0, minEst:0, minAct:0, dates:[]};
+  const byDay = {};
+  for(const [k,a] of Object.entries(XACT)){ const [d,store,nm] = k.split('|'); const x = byDay[d] || (byDay[d] = {rev:0, pay:0, n:0, mins:0, who:{}}); x.rev+=a.rev; x.pay+=a.pay; x.n+=a.n; x.mins+=a.mins; x.who[store+'|'+nm] = a; }
+  for(const d of Object.keys(stats).sort()){ const s = stats[d]; if(!s || !s.brands) continue; const x = s.brands.xtk, t = byDay[d];
+    if(x){ delete x.actRev; delete x.actCnt; delete x.actPay; delete x.actMin; if(t){ x.actRev=t.rev; x.actCnt=t.n; x.actPay=t.pay; x.actMin=t.mins; } }
+    for(const row of (s.staff||[])){ if(row[0]!=='xtk') continue; row.length = 8; const a = t && t.who[row[1]+'|'+String(row[2]).split(' ')[0]]; if(a) row.push(a.rev, a.pay, a.n); }
+    if(x && t && d > '2026-12-11' && d < today){ cal.days++; cal.dates.push(d); cal.revEst+=x.rev||0; cal.revAct+=t.rev; cal.cntEst+=x.cnt||0; cal.cntAct+=t.n; cal.minEst+=x.booked||0; cal.minAct+=t.mins; } }
+  return cal; }
+
+async function loadMarket(){
+  _msg('市場監控 · 載入中…');
+  const today = _tk();
+  try{
+    const [meta, days, past] = await Promise.all([
+      rest('market_meta?key=eq.meta&select=data'),
+      rest(`market_days?select=day,data&day=gte.${today}&order=day.asc`),
+      rest(`market_days?select=day&day=lt.${today}&order=day.asc`) ]);
+    if(!meta.length){ _msg('這個帳號沒有市場監控的讀取權限。<br>目前只開放給 Nick 與 Eric。'); throw new Error('forbidden'); }
+    const m = meta[0].data, D = { generatedAt:m.generatedAt, brands:m.brands, snapshots:m.snapshots||{raw:0}, stats:m.stats||{}, calib:m.calib||{days:0},
+      archive: past.map(x=>x.day), dates: days.map(x=>x.day), days: Object.fromEntries(days.map(x=>[x.day, x.data])) };
+    D.photos = {};
+    for(const [nm,url] of Object.entries(m.xtkAvatars||{})) D.photos['xtk|'+nm] = url;      // 小泰空：系統本來就有的頭像
+    try{ (await rest('market_photos?select=brand,name,img')).forEach(p => { D.photos[p.brand+'|'+p.name] = p.img; }); }catch(e){ console.warn('頭像讀取失敗', e); }
+    const sd = Object.keys(D.stats).sort();
+    try{ if(sd.length){ await loadActual(sd[0], today); D.calib = applyActualStats(D.stats, today); for(const [d,day] of Object.entries(D.days)) applyActualDay(d, day); D.liveActual = true; } }
+    catch(e){ console.warn('小泰空真實結帳讀取失敗，先只顯示推估', e); }
+    if(!D.dates.length){ _msg('資料庫裡還沒有今天以後的資料。採集每小時更新一次，請稍後再試。'); throw new Error('empty'); }
+    return D;
+  }catch(e){
+    if(e.noauth) _msg(EMBEDDED ? '登入已過期，請重新整理頁面後再試。' : '請先登入顧客檔案系統，再從「📊 市場監控」分頁開啟。<br><a href="./" style="color:#AE6C56">前往顧客檔案系統</a>');
+    else if(!/forbidden|empty/.test(e.message)) _msg('資料讀取失敗（'+String(e.message||e)+'）。請重新整理頁面再試。');
+    throw e;
+  }
+}
+const DATA = await loadMarket();
+
+const OPEN = 9, CLOSE = 26;
+const hm = m => String(Math.floor(m/60)%24).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+const durTxt = m => m%60===0 ? (m/60)+'h' : (m>=60 ? Math.floor(m/60)+'h'+(m%60) : m+'分');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WD = ['日','一','二','三','四','五','六'];
+const BR = Object.fromEntries(DATA.brands.map(b => [b.id, b]));
+const KIND = {
+  booked:{t:'已約', d:'預約系統直接回傳的已預約時段，起訖時間是真實值。'},
+  gone:{t:'觀測到被約', d:'這段時間在較早的快照還可以約，後來從可約清單消失＝這段期間被訂走（或被店家關閉）。區塊邊界含店家的前後緩衝，實際服務時間會略短。'},
+  busy:{t:'推定被約', d:'落在當日班表／可約範圍內，但從第一次觀測起就不可約。多半是更早就被訂走；也可能是休息、內部占用或床位已滿。'},
+  maybe:{t:'可能被約或未排班', d:'只落在這位老師「常態班表窗」內（由幾乎全空的遠日回推），當天從沒看過這段可約。無法分辨是早就約滿還是當天排短班。'},
+  unk:{t:'已過時段、無觀測', d:'在班表內，但開始採集原始時段時這段已經過去（或已過預約截止），沒有任何觀測。'},
+  buf:{t:'緩衝／未開放', d:'班表範圍內既不可約、也不是預約：預約前後的清潔緩衝，或老師沒有開放的空檔。'},
+};
+const REL = [
+  ['xtk','★★★★★','可約起點＋可做時長（自家引擎，15 分格）','上班區間用內部班表（無顧客資料）；被約仍由可約反推，方法與競品相同＝校正基準'],
+  ['soulbody','★★★☆☆','每師傅 60 分課程可約起點（15 分格）','無班表、無已約；床位滿會讓全員同時不可約'],
+  ['yuquan','★★★★☆','每師傅公開班表窗＋4 種服務可約起點（30 分格）','約滿的師傅會從清單消失，要靠先前快照記住班表'],
+  ['meek','★★★★★','班表段、已約起訖、訂單流水號、服務類別、床位數','唯一直接給已約的來源'],
+  ['hotcake','★★☆☆☆','每老師每館每日可約時段（瀏覽器自動化）','12/11 17:30 起才保留時段點（30 分格）；服務時長未確認，先以 60 分推算'],
+  ['senspa','★★★☆☆','逐時段可約師傅名單＋三店整店可約起點（10 分格）','師傅跨店共用；用整店缺口把預約歸到店（假說待驗證）'],
+];
+// 沒有公開班表的品牌：開放預約區間由「看過可約的最早到最晚」推定（整天約滿的老師會漏掉）
+const INFER = {soulbody:1, hotcake:1, senspa:1};
+const SHORT = {xtk:'小泰空', soulbody:'S&B', yuquan:'御泉', meek:'植男', hotcake:'永和32', senspa:'禪風'};
+const ONE = {xtk:'泰', soulbody:'S', yuquan:'御', meek:'植', hotcake:'32', senspa:'禪'};
+const shortName = n => { const z = n.replace(/老師$/,'').replace(/[A-Za-z]+/g,'').trim(); return z || n; };
+const LBL = {booked:'已約', gone:'被約走', busy:'推定'};   // 次要狀態（可能／無觀測）不寫字，點了才在泡泡說明
+// 老師頭像：有照片就顯示，沒有就用名字第一個字
+// 先用完整名字找；找不到再用中文名找（植男的預約頁與官網英文名不一定相同）
+const photoOf = (brand, name) => { const P = DATA.photos||{}; return P[brand+'|'+name] || P[brand+'|'+String(name).replace(/[A-Za-z\s]+/g,'')] || null; };
+const avatar = (brand, name, size) => { const u = photoOf(brand, name), z = [...shortName(name)][0]||'?';
+  return `<span class="pav" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.45)}px">${u ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<i>${esc(z)}</i></span>`; };
+const dcl = k => { const m = k.e-k.s; return m>=105 ? 'd120' : m>=75 ? 'd90' : 'd60'; };
+const fmtAt = s => s ? s.slice(5,10).replace('-','/')+' '+s.slice(11,16) : '—';
+const money = v => Math.round(v||0).toLocaleString('en-US') + '元';     // 金額一律完整顯示：24,000元
+const num = v => Math.round(v||0).toLocaleString('en-US');
+const hrs = m => { const h=m/60; return h>=100 ? Math.round(h) : (Math.round(h*10)/10); };
+function todayKey(){ const d=new Date(Date.now()+8*3600e3); return d.toISOString().slice(0,10); }
+const addDays = (s,n) => { const d=new Date(s+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const dow = s => new Date(s+'T00:00:00Z').getUTCDay();
+// 週一律是「週一至週日」的固定週（小泰空的定義），不用往回數 7 天的浮動週
+const weekStart = d => addDays(d, -((dow(d)+6)%7));
+
+// 過去的日子每天一個存檔（days/日期.js），翻到時才載入
+const STATS = DATA.stats || {};
+const ALL = [...new Set([...(DATA.archive||[]), ...DATA.dates])].sort();
+const loading = {};
+window.__DAY = (date, day) => { DATA.days[date] = day; delete loading[date]; if(date===cur && view==='day') render(true); };
+function need(date){
+  if(DATA.days[date] || loading[date]) return;
+  loading[date] = 1;
+  rest(`market_days?select=data&day=eq.${date}`).then(r => { window.__DAY(date, r.length ? applyActualDay(date, r[0].data) : {rows:[], missing:true}); })
+    .catch(() => { DATA.days[date] = {rows:[], missing:true}; delete loading[date]; if(date===cur) render(); });
+}
+let cur = DATA.dates.includes(todayKey()) ? todayKey() : DATA.dates[0];
+let brandF = 'all', sel = null, view = 'day', metric = 'booked';
+try{ view = localStorage.getItem('mkView') || 'day'; metric = localStorage.getItem('mkMetric') || 'booked'; }catch(e){}
+
+// ── 工具列 ──
+const vseg = document.getElementById('viewSeg');
+vseg.onclick = e => { const b=e.target.closest('button'); if(!b) return; view=b.dataset.v; try{localStorage.setItem('mkView',view);}catch(e){} sel=null; render(true); };
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+document.getElementById('todayBtn').onclick = () => { cur=todayKey(); if(!ALL.includes(cur)) cur=DATA.dates[0]; sel=null; render(true); };
+document.getElementById('pBack').onclick = () => { document.getElementById('panel').classList.remove('open'); openManual(); };
+document.getElementById('pClose').onclick = () => document.getElementById('panel').classList.remove('open');
+document.getElementById('infoBtn').onclick = () => openManual();
+const pick = document.getElementById('datePick');
+pick.min = ALL[0]; pick.max = ALL[ALL.length-1];
+pick.onchange = () => { if(pick.value){ cur = pick.value < ALL[0] ? ALL[0] : pick.value > ALL[ALL.length-1] ? ALL[ALL.length-1] : pick.value; sel=null; render(true); } };
+document.getElementById('src').textContent = `${fmtAt(DATA.generatedAt)} 更新`;
+let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => render(), 120); });
+
+// ── 期間 ──
+function rangeOf(){
+  if(view==='week'){ const a=weekStart(cur); return Array.from({length:7},(_,i)=>addDays(a,i)); }
+  if(view==='month'){ const y=+cur.slice(0,4), m=+cur.slice(5,7), n=new Date(Date.UTC(y,m,0)).getUTCDate();
+    return Array.from({length:n},(_,i)=>`${cur.slice(0,8)}${String(i+1).padStart(2,'0')}`); }
+  return [cur];
+}
+function step(n){
+  if(view==='day'){ const i=ALL.indexOf(cur)+n; if(i<0||i>=ALL.length) return; cur=ALL[i]; }
+  else if(view==='week') cur=addDays(cur,7*n);
+  else { const d=new Date(cur.slice(0,8)+'01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth()+n); cur=d.toISOString().slice(0,10); }
+  sel=null; render();
+}
+
+// ── 累計：每個品牌在一段期間的上班人日、開放時數、被約時數、筆數、營收 ──
+function brandAgg(dates){
+  const out = DATA.brands.map(b => ({b, staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, act:0, actPay:0, hasAct:false}));
+  const ix = Object.fromEntries(out.map(o=>[o.b.id,o]));
+  for(const d of dates){ const s=STATS[d]; if(!s||!s.brands) continue;
+    for(const [id,x] of Object.entries(s.brands)){ const o=ix[id]; if(!o) continue;
+      o.staff+=x.staff||0; o.open+=x.open||0; o.booked+=x.booked||0; o.cnt+=x.cnt||0; o.rev+=x.rev||0;
+      o.pay += x.pay!==undefined ? x.pay : Math.round((x.rev||0)*0.55); o.sure += x.sure||0; if(x.actPay!==undefined) o.actPay+=x.actPay;
+      if(x.actRev!==undefined){ o.act+=x.actRev; o.hasAct=true; } } }
+  for(const o of out) o.util = o.open ? o.booked/o.open : null;
+  return out;
+}
+const donut = (vals, total, size) => { const R=20, CI=2*Math.PI*R; let off=0, seg='';
+  for(const v of vals){ if(!v.v || !total) continue; const len=v.v/total*CI;
+    seg += `<circle r="${R}" cx="28" cy="28" fill="none" stroke="${v.c}" stroke-width="${v.me?12:8}" stroke-dasharray="${Math.max(0,len-1).toFixed(2)} ${(CI-len+1).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off+=len; }
+  return `<svg viewBox="0 0 56 56" width="${size}" height="${size}"><g transform="rotate(-90 28 28)"><circle r="${R}" cx="28" cy="28" fill="none" stroke="#f0f0f0" stroke-width="8"/>${seg}</g></svg>`; };
+const gauge = (p, c, size) => { const R=20, CI=2*Math.PI*R, len=Math.min(1,p||0)*CI;
+  return `<svg viewBox="0 0 56 56" width="${size}" height="${size}"><g transform="rotate(-90 28 28)"><circle r="${R}" cx="28" cy="28" fill="none" stroke="#f0f0f0" stroke-width="9"/><circle r="${R}" cx="28" cy="28" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${len.toFixed(2)} ${CI.toFixed(2)}"/></g></svg>`; };
+// 表頭儀表板：左＝小泰空市佔圓餅＋名次＋與第一名差距；右＝六品牌排行卡（主指標、增減、近 7 天走勢、其餘指標、利用率條）
+const HM = {booked:{t:'被約時數', s:'被約時數', f:v=>hrs(v), u:'h'}, open:{t:'開放預約時數', s:'開放預約時數', f:v=>hrs(v), u:'h'}, cnt:{t:'預約筆數', s:'預約筆數', f:v=>v, u:'筆'}, rev:{t:'推估營收', s:'推估營收', f:num, u:'元'}, util:{t:'時間利用率', s:'時間利用率', f:v=>Math.round(v*100), u:'%', ratio:1}};
+let hmK = 'booked'; try{ hmK = localStorage.getItem('mkHero') || 'booked'; if(!HM[hmK]) hmK='booked'; }catch(e){}
+function prevRange(R){
+  if(view==='day') return [addDays(R[0],-1)];
+  if(view==='week') return R.map(d=>addDays(d,-7));
+  const d=new Date(R[0]+'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth()-1); const y=d.getUTCFullYear(), m=d.getUTCMonth()+1, n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  return Array.from({length:n},(_,i)=>`${y}-${String(m).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`);
+}
+// 三種視角：rank＝小泰空排第幾；full＝誰今天特別滿；chg＝跟上週同期比誰變多變少
+let lens = 'rank'; try{ lens = localStorage.getItem('mkLens') || 'rank'; if(!['rank','chg'].includes(lens)) lens='rank'; }catch(e){}
+const hasData = ds => ds.some(d => STATS[d] && STATS[d].brands);
+function staffFull(dates){      // 每個品牌：滿班人數（利用率 ≥80% 且開放 ≥2 小時）與最滿的老師
+  const acc = {};
+  for(const d of dates){ const st=STATS[d]; if(!st||!st.staff) continue;
+    for(const a of st.staff){ const k=a[0]+'|'+a[2]; const t=acc[k]||(acc[k]={brand:a[0],name:a[2],open:0,booked:0}); t.open+=a[3]; t.booked+=a[4]; } }
+  const out = {};
+  for(const t of Object.values(acc)){ if(t.open < 120) continue; const u=t.booked/t.open, o=out[t.brand]||(out[t.brand]={full:0,n:0,top:null});
+    o.n++; if(u>=0.8) o.full++; if(!o.top || u>o.top.u) o.top={name:shortName(t.name), u}; }
+  return out;
+}
+function summary(dates){
+  const el = document.getElementById('sumBar');
+  const per = brandAgg(dates);
+  if(!per.some(p=>p.staff||p.booked)){ el.innerHTML=''; return; }
+  const mk = hmK, H = HM[mk], val = p => mk==='util' ? p.util : p[mk];
+  // 比較基準：日＝上週同一天、週＝上週、月＝上月。沒有那段資料就不比（不退而比前一天：星期幾不同，比了沒意義）
+  const wk = view==='day' ? [addDays(dates[0],-7)] : prevRange(dates);
+  const base = hasData(wk) ? wk : null;
+  const baseLab = !base ? '' : (view==='day'?'比上週同日':view==='week'?'比上週':'比上月');
+  const baseNeed = view==='day' ? '上週同日（'+wk[0].slice(5).replace('-','/')+'）' : view==='week' ? '上週' : '上月';
+  const prev = base ? brandAgg(base) : null;
+  const sf = staffFull(dates);
+  let rows = per.map((p,i)=>({p, v:val(p), pv: prev && (prev[i].staff||prev[i].booked) ? val(prev[i]) : null})).filter(r=>r.v!==null);
+  rows.forEach(r => { r.d = r.pv===null ? null : r.v - r.pv; });
+  if(lens==='chg') rows.sort((a,b)=>(b.d===null?-1e9:b.d)-(a.d===null?-1e9:a.d)); else rows.sort((a,b)=>b.v-a.v);
+  const tot = rows.reduce((a,r)=>a+(r.v||0),0), mine = rows.find(r=>r.p.b.id==='xtk'), rank = rows.findIndex(r=>r.p.b.id==='xtk')+1, top = rows[0];
+  const dfmt = d => (H.ratio ? Math.abs(Math.round(d*100))+' 點' : H.f(Math.abs(d))+H.u);
+  // 卡片空間小：增減一律用百分比（利用率用百分點），完整數字在「變化」視角
+  const arrow = (d, pv) => d===null ? '' : Math.abs(d) < (H.ratio?0.005:0.05) ? `<i class="eq">持平</i>` : `<i class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${H.ratio ? Math.abs(Math.round(d*100))+'點' : (pv ? Math.abs(Math.round(d/pv*100))+'%' : '新')}</i>`;
+  let pic, big, l1, l2;
+  if(lens==='rank'){
+    const share = H.ratio ? (mine?mine.v:0) : (tot ? (mine?mine.v:0)/tot : 0);
+    pic = (H.ratio ? gauge(share, BR.xtk.color, 58) : donut(rows.map(r=>({v:r.v,c:r.p.b.color,n:r.p.b.name,t:H.f(r.v)+H.u,me:r.p.b.id==='xtk'})), tot, 58)) + `<b>${Math.round(share*100)}<small>%</small></b>`;
+    l1 = `<b>小泰空第 ${rank||'—'} 名</b><span>${H.t}${H.ratio?'':' · 佔六品牌 '+Math.round(share*100)+'%'}</span>`;
+    l2 = mine && top && top.p.b.id!=='xtk' ? `落後${esc(top.p.b.name)} ${dfmt(top.v-mine.v)}` : (mine && rows[1] ? `領先${esc(rows[1].p.b.name)} ${dfmt(mine.v-rows[1].v)}` : '');
+  } else if(lens==='full'){
+    pic = gauge(top?top.v:0, top?top.p.b.color:'#ccc', 58) + `<b>${top?Math.round(top.v*100):0}<small>%</small></b>`;
+    l1 = `<b>${top?esc(top.p.b.name):'—'}最滿</b><span>時間利用率</span>`;
+    const allFull = Object.values(sf).reduce((a,o)=>a+o.full,0);
+    l2 = `小泰空第 ${rank||'—'} · 全市場滿班 ${allFull} 人`;
+  } else {
+    const d = mine ? mine.d : null, pc = mine && mine.pv ? Math.round((mine.v-mine.pv)/mine.pv*100) : null;
+    pic = `<b class="${d>0?'up':d<0?'dn':''}" style="flex-direction:column;gap:1px"><span style="font-size:20px;line-height:1">${d===null?'—':d>0?'▲':d<0?'▼':'＝'}</span>${pc===null?'':`<span style="font-size:11px">${Math.abs(pc)}%</span>`}</b>`;
+    const best = rows.find(r=>r.d!==null);
+    l1 = `<b>${base ? '小泰空'+(d===null?'無基準':d>0?'成長':d<0?'下滑':'持平') : '還不能比'}</b><span>${base?baseLab+' · '+H.t:''}</span>`;
+    l2 = !base ? `沒有${baseNeed}的資料，採集自 12/11 起` : (best ? `成長最多 ${esc(best.p.b.name)} ${best.d>=0?'▲':'▼'}${dfmt(best.d)}` : '');
+  }
+  if(brandF!=='all'){      // 只看一個品牌時：摘要列換成這個品牌的完整數字
+    const p = per.find(x=>x.b.id===brandF);
+    if(p){ l1 = `<b>${esc(p.b.name)}</b><span>只看這個品牌 · 再點一次卡片取消</span>`;
+      l2 = `${p.staff} ${dates.length>1?'人日':'人'}上班 · 開放 ${hrs(p.open)}h${INFER[p.b.id]?'（推定）':''} · 被約 ${hrs(p.booked)}h · ${p.cnt} 筆 · 推估 ${money(p.rev)}${p.hasAct?' · 真實結帳 '+money(p.act):''}`; } }
+  const totStaff = per.reduce((a,p)=>a+p.staff,0);
+  const lead = `${rows.length} 品牌 · ${totStaff} ${dates.length>1?'人日':'位老師'}上班 · ${dates.length>1 ? dates[0].slice(5).replace('-','/')+'–'+dates[dates.length-1].slice(5).replace('-','/') : dates[0].slice(5).replace('-','/')+'（'+WD[dow(dates[0])]+'）'}`;
+  let h = `<div class="rkh"><div><h2>市場排行</h2><p class="lead">${lead}</p></div><span class="ft">＊沒有公開班表，開放時數為推定${baseLab?'　增減'+baseLab:''}</span></div>`
+    + `<div class="rkb"><div class="hero"><div class="hp">${pic}</div><div class="ht"><div class="hr">${l1}</div><div class="hg">${l2}</div></div></div><div class="tiles${mk==='rev'||mk==='pay'?' rv':''}">`;
+  // 小泰空的「週」固定是週一到週日：走勢小柱畫的是檢視日所在那一週
+  const wk0 = weekStart(dates[dates.length-1]);
+  const last7 = Array.from({length:7},(_,i)=>addDays(wk0, i));
+  const kv = (k,v) => `<span><i class="ttl">${k}</i>${v}</span>`;
+  rows.forEach((r,i) => { const p=r.p, b=p.b, f=sf[b.id]||{full:0,n:0,top:null};
+    const series = last7.map(dd => { const x=STATS[dd]&&STATS[dd].brands&&STATS[dd].brands[b.id]; return x ? (mk==='util' ? (x.open?x.booked/x.open:0) : (x[mk]||0)) : null; });
+    const m7 = Math.max(1e-9, ...series.map(v=>v||0));
+    const sp = series.filter(v=>v!==null).length>=3 ? `<span class="sp">` + series.map((v,j)=>`<i style="height:${v===null?0:Math.max(8,Math.round(v/m7*100))}%;${last7[j]===dates[dates.length-1]?'opacity:1':''}"></i>`).join('') + `</span>` : '';
+    let main, grid, tag = '';
+    if(lens==='full'){
+      main = `${Math.round(r.v*100)}<small>%</small>`;
+      tag = f.full ? `<em class="dl hot">滿班 ${f.full} 人</em>` : '';
+      grid = (f.top ? kv('最滿', esc(f.top.name)+' '+Math.round(f.top.u*100)+'%') : '') + kv('被約', hrs(p.booked)+'h') + kv('開放', hrs(p.open)+'h');
+    } else if(lens==='chg'){
+      main = r.d===null ? `—` : `<span class="${r.d>0?'up':r.d<0?'dn':''}">${r.d>0?'+':r.d<0?'−':''}${H.ratio?Math.abs(Math.round(r.d*100)):H.f(Math.abs(r.d))}</span><small>${H.ratio?'點':H.u}</small>`;
+      tag = r.d!==null && r.pv ? `<em class="dl ${r.d>0?'up':r.d<0?'dn':''}">${r.d>0?'▲':r.d<0?'▼':''}${Math.abs(Math.round((r.v-r.pv)/r.pv*100))}%</em>` : '';
+      grid = kv('上期', r.pv!==null ? H.f(r.pv)+H.u : '—') + kv('本期', H.f(r.v)+H.u);
+    } else {
+      main = `${H.f(r.v)}<small>${H.u}</small>`;
+      tag = r.d===null || Math.abs(r.d) < (H.ratio?0.005:0.05) ? '' : `<em class="dl ${r.d>0?'up':'dn'}">${r.d>0?'▲':'▼'}${H.ratio ? Math.abs(Math.round(r.d*100))+'點' : (r.pv ? Math.abs(Math.round(r.d/r.pv*100))+'%' : '新')}</em>`;
+      grid = Object.entries(HM).filter(([k])=>k!==mk).map(([k,m])=>{ const v=k==='util'?p.util:p[k]; return kv(m.s, v===null||v===undefined?'—':m.f(v)+m.u); }).join('');
+      if(mk==='rev') grid = kv('推估老師收入', num(p.pay)+'元') + (p.hasAct ? kv('真實營收', num(p.act)+'元') + kv('真實老師薪資', num(p.actPay)+'元') : '') + grid;
+      if(mk==='util'){ if(f.full) tag = `<em class="dl hot">滿班 ${f.full} 人</em>`; if(f.top) grid = kv('最滿的老師', esc(f.top.name)+' '+Math.round(f.top.u*100)+'%') + grid; }
+    }
+    h += `<button class="tl${b.id==='xtk'?' me':''}${brandF===b.id?' on':''}${brandF!=='all'&&brandF!==b.id?' dim':''}" data-b="${b.id}" style="--bc:${b.color}">`
+      + `<span class="th"><i class="rkn${i===0?' g':''}">${i+1}</i><i class="dt"></i><b>${esc(b.name)}${INFER[b.id]?'<sup>＊</sup>':''}</b></span>`
+      + `<span class="tv">${main}${tag}${sp}</span><span class="tg">${grid}</span>`
+      + `<span class="tu"><i style="width:${p.util?Math.min(100,Math.round(p.util*100)):0}%"></i></span></button>`; });
+  el.innerHTML = h + `</div></div>`;
+  el.removeAttribute('title');
+  // 點品牌小卡＝只看這個品牌（再點一次取消）；它的完整數字顯示在上方摘要列
+  el.querySelector('.tiles').onclick = e => { const b=e.target.closest('.tl'); if(!b) return; brandF = brandF===b.dataset.b ? 'all' : b.dataset.b; sel=null; render(); };
+  // 篩選列上的兩組切換
+  document.querySelectorAll('#lensSeg button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.l===lens));
+  document.querySelectorAll('#metSeg button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.h===mk));
+  document.querySelector('#lensSeg [data-l="chg"]').textContent = view==='day' ? '跟上週同日比' : view==='week' ? '跟上週比' : '跟上月比';
+}
+document.getElementById('lensSeg').onclick = e => { const b=e.target.closest('button'); if(!b) return; lens=b.dataset.l; try{localStorage.setItem('mkLens',lens);}catch(e){} render(); };
+document.getElementById('metSeg').onclick = e => { const b=e.target.closest('button'); if(!b || b.disabled) return; hmK=b.dataset.h; try{localStorage.setItem('mkHero',hmK);}catch(e){} render(); };
+
+// ── 說明書：每個數字從哪裡來、怎麼推估、我估的準確度 ──
+function openManual(){
+  const R = rangeOf(), per = brandAgg(R), cal = DATA.calib || {days:0};
+  const sure = id => { const p = per.find(x=>x.b.id===id); return p && p.booked ? Math.round(p.sure/p.booked*100)+'%' : '—'; };
+  const dot = id => `<i class="dt" style="background:${BR[id].color}"></i>${esc(BR[id].name)}`;
+  const pct = (a,b) => b ? Math.round(a/b*100)+'%' : '—';
+  const Q = [   // 各品牌資料品質：一個品牌一張卡
+    {id:'meek', star:'★★★★★', sys:'米客 Meek', how:'一次查詢就回傳整份資料，15 分鐘一格',
+      far:'到當月月底（看起來整月一次放班表）。有兩間店：中華路店營業中，赤峰街店籌備中、尚無班表',
+      direct:'班表、每一筆已約的起訖時間、訂單編號、服務類別、床位數（4）', infer:'只有加購項目看不到',
+      price:'預約頁上的價目（指油壓 60／90／120 分＝1,200／1,600／2,000元；男性賦活 90／120 分＝2,400／2,800元；新人優惠另計）',
+      acc:['準確','±5%','±5%','接近準確','±10%'], weak:'六家裡唯一直接給「已約」的來源，幾乎不用推理。', bias:'略偏低（沒算加購）'},
+    {id:'yuquan', star:'★★★★☆', sys:'自建系統', how:'每位師傅的班表＋ 10 種服務的可約起點，30 分鐘一格',
+      far:'只開放未來 7 天，而且要 1 小時前預約',
+      direct:'每位師傅的班表起訖、可約起點、優惠規則（自動抓）', infer:'被約的時段（班表內不可約的部分）',
+      price:'你提供的預約頁截圖（60／90／120 分＝1,100／1,500／1,900元）；120 分以上在指定時刻開始折 100',
+      acc:['高（±1 人）','±5%','±20%','±25%','±25%'], weak:'約滿的師傅會從清單上消失，要靠更早的快照記住他的班表；30 分鐘一格比較粗；腳底按摩 50 分會被當成 60 分。', bias:'被約時數可能略偏高'},
+    {id:'xtk', star:'★★★★☆', sys:'客立樂 Pro（自家）', how:'自家公開的空位查詢，15 分鐘一格；上班區間用內部班表',
+      far:'到當月月底（每月 25 日放下個月）',
+      direct:'內部班表、床位數（每店 5）、真實結帳與老師薪資（另外顯示）', infer:'被約的時段——刻意用跟競品同一套方法推，當作對照組',
+      price:'推估用 120／90／60 分＝1,900／1,700／1,200元；真實值來自結帳紀錄',
+      acc:['準確','±5%','待校正','待校正','真實值準確；推估待校正'], weak:'班表內所有不可約的時間都算被約，休息、內部占用也會被算進去。', bias:'推估版偏高，尤其是還沒發生的日子'},
+    {id:'soulbody', star:'★★★☆☆', sys:'客立樂 Qlieer', how:'每位師傅 60 分課程的可約起點，15 分鐘一格',
+      far:'固定看得到未來 51 天，每天往後滾一天',
+      direct:'每位師傅的可約起點、每位師傅自己的課程價目', infer:'班表（沒有公開）、被約的時段',
+      price:'各師傅自己的課程價（多數 60 分 1,500元、90 分 2,200元）',
+      acc:['偏低','偏低 15–25%','±30%','±30%','±35%'], weak:'系統只回「不可約」，分不出是約滿還是沒排班；床位滿的時候全部師傅會同時變成不可約。床位 5 是舊的量測，還沒用同一套方法驗證。', bias:'開放時數偏低 → 利用率偏高'},
+    {id:'hotcake', star:'★★☆☆☆', sys:'Hotcake', how:'用瀏覽器自動化一位一位老師點開看，30 分鐘一格，一輪約 14 分鐘',
+      far:'約 16 天；兩個館（中山館、頂溪館）',
+      direct:'每位老師每館的可約起點、每位老師能做哪些方案', infer:'班表、被約的時段、客人選的是哪個方案、是不是會員、有沒有用套券',
+      price:'你提供的價目海報，用白金會員價；14 位老師裡 7 位只做一種方案（確定），7 位兩種都做（取平均）',
+      acc:['偏低','偏低 15–25%','±30%','±30%','±40%'], weak:'同樣 90 分鐘，方案不同價差可達 4 成；看不到會員與套券折抵。', bias:'營收不確定性最大'},
+    {id:'senspa', star:'★★★☆☆', sys:'twn.pw', how:'逐個時段問「這個時間誰可以約」：今明兩天每 30 分鐘問一次，第 3–7 天只問西門店整點',
+      far:'每位師傅各自上線，最遠約 30 天；三家店、師傅跨店共用',
+      direct:'每個時段可約的師傅名單、三家店整店的可約起點、官網價目', infer:'班表、被約的時段、這筆預約在哪一家店',
+      price:'官網公開價目（60／90／120 分＝1,400／1,600／2,000元）',
+      acc:['偏低','偏低，起訖最多差 1 小時','±30–40%','±35%','±40%'], weak:'取樣最粗；「預約歸到哪一家店」是用整店空檔推的，目前只有少數例子支持；延吉店床位還沒有數據。', bias:'短預約可能漏掉'},
+  ];
+  // 預測誤差常用的四級分法（文獻上常引用為 Lewis 1982）：≤10% 高度準確、10–20% 良好、20–50% 合理、>50% 不準確
+  const grade = a => { const m = String(a).match(/±(\d+)(?:–(\d+))?%/); if(!m) return '<span class="g0">待校正</span>';
+    const v = +(m[2]||m[1]); return v<=10 ? '<span class="g1">高度準確</span>' : v<=20 ? '<span class="g2">良好</span>' : v<=50 ? '<span class="g3">合理</span>' : '<span class="g4">不準確</span>'; };
+  const beds = id => { const b = BR[id]; const xs = (b.branches||[]).filter(x=>x.beds).map(x=>`${esc(x.name)} ${x.beds.basis.startsWith('下限')?'≥':''}${x.beds.n}`); 
+    if(id==='senspa' && b.storeBeds) for(const [k,v] of Object.entries(b.storeBeds)) xs.push(`${esc(k)} ≥${v.n}`);
+    return xs.length ? xs.join('、') : '還沒有數據'; };
+  const N = [   // 每個數字：怎麼算｜來源與基準｜準確度
+    ['上班人數','當天有「開放預約區間」的老師人數。',
+      '御泉、植男：公開班表。小泰空：內部班表。S&B、永和32、禪風沒有班表，只要當天（或更早的快照）出現過可約時段就算上班。',
+      '有班表的三家：高，誤差約 ±1 人。沒有班表的三家：會<b>偏低</b>，整天早就約滿的老師看不到。用小泰空實測，約 8% 的上班人日會漏掉。'],
+    ['開放預約時數','每位老師開放預約區間的長度，全部加總。',
+      '有班表：班表的起訖。沒有班表（標「推定」）：看過可約的最早起點到最晚結束。',
+      '有班表：約 ±5%。沒有班表：<b>偏低 15–25%</b>。小泰空實測，班表時數有 15% 落在「看得到可約」的範圍之外。'],
+    ['被約時數','三種預約條的時間加總：<b>已約</b>（植男直接給）、<b>被約走</b>（先前看到可約、後來消失）、<b>推定</b>（在開放區間內，但從第一次看到就不可約）。',
+      '每小時比對一次各家公開的可約時段。區塊含店家前後緩衝，所以比實際服務時間略長。',
+      '已約：±5%。被約走：±10–15%。推定：<b>可能偏高</b>，請假、休息、床位已滿也會被算進去。整體看各品牌表格。'],
+    ['預約筆數','植男是訂單數。其他品牌是把每個被約區塊依時長拆開：先塞 120 分，再 90、60 分，每筆另扣店家緩衝。',
+      '被約時數＋各家的服務時長選項。',
+      '植男：接近準確。其他：±25–35%。<b>連續很長的區塊最不準</b>，例如 5 小時不可約，我當成 2 筆 120 分，實際可能是 3 筆或是請假。'],
+    ['推估營收','每一筆預約 × 該時長的定價，加上公開的常規優惠。',
+      '植男：服務類別×時長，新人優惠用優惠價。御泉：時長定價，120 分以上且在優惠時刻開始折 100。禪風：官網價目。S&B：該師傅自己的課程價。永和32：依老師能做的方案取白金會員價，兩種都能做的取平均。',
+      '＝筆數誤差＋價格誤差。<b>不含</b>加購、指定費、套券、會員折抵、現場折扣，所以是「定價營收」。植男 ±10%，御泉 ±25%，禪風、S&B ±35–40%，永和32 ±40%。'],
+    ['推估老師收入','推估營收 × 55%。',
+      '55% 來自小泰空自己的真實數字：近 60 天老師薪資佔實收 52–56%。競品的實際抽成沒有公開資料。',
+      '營收的誤差之外，再加上抽成比例的不確定（各家可能在 45–65% 之間）。<b>只適合比高低，不適合當成實際薪資</b>。小泰空老師另外顯示真實薪資。'],
+    ['時間利用率','被約時數 ÷ 開放預約時數。',
+      '上面兩個數字相除。',
+      '沒有班表的三家分母偏低，所以利用率會<b>偏高</b>。有班表的三家之間互比較可信。'],
+    ['滿班','某位老師當天利用率 80% 以上，而且開放 2 小時以上。','同上。','跟被約時數一樣；推定多的品牌會多算。'],
+    ['床位','植男 4、小泰空每店 5 是來源直接給的。其他是「同一時刻被約的最多人數」。',
+      '每天累積各分店的同時被約峰值。','直接給的：準確。其他都是<b>下限</b>（寫成 ≥），生意沒滿到床位上限就量不到真正的數字。'],
+    ['熱門時段','每個小時平均有幾位老師同時被約。','被約時數依小時切開，同一個星期幾取平均。','跟被約時數一樣。每個星期幾至少要累積 3–4 個已發生的日子才有代表性。'],
+    ['預約提前量','服務開始時間 − 下訂時間。','下訂時間取「上一次還可約」與「這一次不見了」兩張快照的中間點。','單筆誤差約 ±30 分（採集間隔的一半）。只統計實際看到被訂走的；開始採集前就被約的算不出來，所以樣本會偏向「晚訂的」。'],
+    ['跟上週比','同一個指標，這一期減上一期。','日檢視比上週同一天，週比上週，月比上月。','兩期用同一套方法，偏差大多會互相抵銷，所以<b>「變多還是變少」比絕對數字可信</b>。'],
+  ];
+  // ── 資料完整度：採集從 12/11 開始，目標是 4 週內（1/8 前後）讓六家的資料都夠完整 ──
+  const START = '2026-12-11', tdy = todayKey();
+  // 第一個完整的週一至週日是 12/14–12/20；目標是累積 4 個完整週
+  const W1 = addDays(weekStart(START), 7), GOALW = 4, GOAL_END = addDays(W1, GOALW*7-1);
+  const dBetween = (a,b) => Math.round((new Date(b+'T00:00:00Z') - new Date(a+'T00:00:00Z'))/864e5);
+  const fullWeeks = Math.max(0, Math.floor(dBetween(W1, tdy)/7));
+  const GOAL = dBetween(START, GOAL_END) + 1;
+  const md = d => d.slice(5).replace('-','/');
+  const dayN = Math.max(1, Math.round((new Date(tdy+'T00:00:00Z') - new Date(START+'T00:00:00Z'))/864e5) + 1);
+  const happened = Object.keys(STATS).filter(d => d >= START && d < tdy && STATS[d].brands);
+  const wdCnt = [0,0,0,0,0,0,0]; happened.forEach(d => wdCnt[dow(d)]++);
+  const leadN = DATA.brands.map(b => Object.values(STATS).reduce((a,x)=>a+((x.lead&&x.lead[b.id])||[]).length,0));
+  const tp = brandAgg([tdy]), tb = tp.reduce((a,x)=>a+x.booked,0), ts = tp.reduce((a,x)=>a+x.sure,0);
+  let bedAll = 0, bedOk = 0; DATA.brands.forEach(b => (b.branches||[]).forEach(x => { if(b.id==='senspa') return; bedAll++; if(x.beds && !x.beds.basis.startsWith('下限') && !/舊|沿用|量測/.test(x.beds.basis)) bedOk++; }));
+  bedAll += 3;      // 禪風三家店各算一個，目前都只有下限或沒有數據
+  const addD = n => addDays(START, n-1).slice(5).replace('-','/');
+  // 門檻盡量採用有依據的基準；沒有公認基準的項目明講是自訂
+  const LEAD_N = 97;     // 估一個比例、95% 信心水準、誤差 ±10 個百分點所需樣本：n = 1.96² × 0.25 ÷ 0.1² = 96.04 → 97
+  const CYC = 3;         // 估週期型態（星期幾）需要幾個完整週期：實務建議 2–3 個，最少 2 個
+  const CAL_D = 14;      // 校正需要的完整日：2 個完整的一週
+  const G = [
+    ['完整週數', Math.min(1, fullWeeks/GOALW), `已完成 ${fullWeeks} 個完整週／目標 ${GOALW} 週`, `週固定是週一至週日。採集從 ${md(START)}（週五）開始，第一個完整週是 ${md(W1)}–${md(addDays(W1,6))}`, '估「星期幾」這種週期型態，預測實務建議要有數個完整週期'],
+    ['確定被約比例', Math.min(1, (tb?ts/tb:0)/0.7), `${tb?Math.round(ts/tb*100):0}%／目標 70%`, '今天六品牌的被約時數裡，有幾成是確定被約的（來源直接給、或實際看到時段被訂走），其餘是推定。採集越久越高', '自訂。這是這套方法特有的指標，沒有公認基準'],
+    ['可以跟上週同日比', Math.min(1, happened.length/7), `已有 ${happened.length} 個完整日／需要 7 個`, `日檢視：${addD(8)} 起可比、${addD(9)} 起才可信（第 1 天不完整）。週檢視：要兩個完整週，${md(addDays(W1,14))} 起`, '定義上就需要 7 天；整週互比需要兩個完整的週一至週日'],
+    ['熱門時段有代表性', Math.min(1, Math.min(...wdCnt)/CYC), `每個星期幾最少 ${Math.min(...wdCnt)} 天／需要 ${CYC} 天`, '每個星期幾都要有足夠的已發生日子，圖上的尖峰才算數', '估週期型態需要 2–3 個完整週期（SAS 預測文件建議至少 2 個；實務常用 2–3 個）'],
+    ['預約提前量樣本', Math.min(1, Math.min(...leadN)/LEAD_N), `最少的品牌 ${Math.min(...leadN)} 筆／每家需要 ${LEAD_N} 筆`, '目前六家合計 '+leadN.reduce((a,b)=>a+b,0)+' 筆', '統計抽樣公式：95% 信心水準、各段佔比誤差 ±10 個百分點，需要 97 筆'],
+    ['床位數定案', bedAll ? bedOk/bedAll : 0, `${bedOk}／${bedAll} 個據點已確定`, '其餘只有下限，要等生意滿到上限、或累積夠多天沒再被超過', '自訂。沒有公認基準'],
+    ['推估對真實的校正', Math.min(1, (cal.days||0)/CAL_D), `${cal.days||0} 個完整日／需要 ${CAL_D} 個`, '拿小泰空的推估對真實結帳，每天自動累積（真實結帳在開頁面時即時讀取）', '2 個完整的週一至週日，平日假日都涵蓋到兩次'],
+  ];
+  const overall = G.reduce((a,g)=>a+g[1],0)/G.length;
+  const prog = `<div class="pgx"><div class="pgh"><div><b>資料完整度</b><span>採集自 12/11 開始，目標累積 4 個完整週（週一至週日），${md(GOAL_END)} 完成</span></div><em>${Math.round(overall*100)}<small>%</small></em></div>`
+    + `<div class="pgb"><i style="width:${(overall*100).toFixed(1)}%"></i></div>`
+    + `<div class="pgm"><span><b>今天是第 ${dayN} 天</b>／第 ${Math.min(GOALW, fullWeeks+1)} 週${tdy<W1?'（還沒進入第一個完整週）':''}</span>${[[addDays(START,7),'可以跟上週同日比'],[addDays(W1,14),'兩個完整週：可以整週互比、沒班表的品牌開放時數變準'],[addDays(GOAL_END,1),'四個完整週：六家資料完善']].map(([d,t])=>`<span class="${tdy>=d?'ok':''}"><i>${tdy>=d?'✓':md(d)}</i>${t}</span>`).join('')}</div>`
+    + (() => { const sn = DATA.snapshots || {}; const ago = t => { if(!t) return ''; const m = Math.round((Date.now() - new Date(t).getTime())/60000); return m < 60 ? `${m} 分鐘前` : m < 1440 ? `${Math.floor(m/60)} 小時 ${m%60} 分前` : `${Math.floor(m/1440)} 天前`; };
+        return `<div class="pgs"><div><i class="ttl">已累積快照</i><b>${(sn.raw||0)+(sn.hotcake||0)} 張</b><span>五家 ${sn.raw||0} 張（自 ${fmtAt(sn.rawFirst)}）＋永和32 ${sn.hotcake||0} 張</span></div>`
+          + `<div><i class="ttl">上次快照</i><b>${fmtAt(sn.rawLast)}</b><span>五家 · ${ago(sn.rawLast)}</span></div>`
+          + `<div><i class="ttl">永和32 上次快照</i><b>${fmtAt(sn.hotcakeLast)}</b><span>${ago(sn.hotcakeLast)}</span></div>`
+          + `<div><i class="ttl">頁面資料整理於</i><b>${fmtAt(DATA.generatedAt)}</b><span>每小時自動一次</span></div></div>`; })()
+    + `<div class="pgl">` + G.map(g=>`<div class="pgi"><span class="n">${g[0]}</span><span class="b"><i style="width:${(g[1]*100).toFixed(0)}%"></i></span><span class="v">${g[2]}</span><span class="d">${g[3]}<br><em>門檻依據：${g[4]}</em></span></div>`).join('') + `</div>`
+    + `<p class="fn">完整度是下面七項達成度的平均。有些項目不只看時間：例如床位要等生意真的滿到上限才量得到，可能比 4 週更久。</p></div>`;
+  document.getElementById('manSub').textContent = `${fmtAt(DATA.generatedAt)} 更新 · 目前檢視 ${document.getElementById('dateLabel').textContent}`;
+  document.getElementById('manBody').innerHTML = prog +
+    `<h3>這一頁是什麼</h3><p>六個品牌（含小泰空）每位上班老師的時間軸與統計。<b>沒有任何顧客資料</b>：競品的數字全部是從各店「公開可約時段」反推出來的，只做查詢、不建立也不取消任何預約。每小時自動採集一次，所以資料最多落後一小時。</p>`
+    + (() => { const P = id => per.find(x=>x.b.id===id) || {};
+        const row = (lab, f, cls='') => `<tr class="${cls}"><th>${lab}</th>${Q.map(q=>`<td>${f(q)}</td>`).join('')}</tr>`;
+        const sec = t => `<tr class="sec"><th colspan="${Q.length+1}">${t}</th></tr>`;
+        return `<h3>各品牌的資料品質比較</h3><p>六家的預約系統都不一樣，能拿到的資料差很多，所以同一個數字在不同品牌的可信度不同。表格可以左右滑。</p><div class="cmpw"><table class="cmp"><thead><tr><th></th>`
+          + Q.map(q=>`<th style="--bc:${BR[q.id].color}"><b>${esc(BR[q.id].name)}</b></th>`).join('') + `</tr></thead><tbody>`
+          + row('整體可信度', q=>`<span class="st">${q.star}</span>`, 'big')
+          + sec('五個主要數字的準確度（我的估計）')
+          + ['上班人數','開放預約時數','被約時數','預約筆數','推估營收'].map((n,k)=>row(n, q=>q.acc[k], 'acc')).join('')
+          + row('被約時數的等級', q=>grade(q.acc[2]), 'grd') + row('推估營收的等級', q=>grade(q.acc[4]), 'grd')
+          + row('偏差方向', q=>q.bias)
+          + sec('目前狀況（依你現在檢視的日期）')
+          + row('上班人數', q=>(P(q.id).staff||0)+' 人', 'num') + row('被約時數', q=>hrs(P(q.id).booked||0)+' 小時', 'num')
+          + row('確定被約比例', q=>sure(q.id), 'num') + row('床位', q=>beds(q.id))
+          + sec('資料是怎麼來的')
+          + row('預約系統', q=>esc(q.sys)) + row('怎麼抓', q=>q.how) + row('看得到多遠', q=>q.far) + row('直接拿到', q=>q.direct) + row('靠推理', q=>q.infer) + row('價格來源', q=>q.price)
+          + row('最大弱點', q=>q.weak)
+          + `</tbody></table></div><p class="fn">確定被約比例＝被約時數裡，有幾成是確定的（條上寫「已約」或「被約走」），其餘是條上寫「推定」的；採集越久這個比例越高。床位寫「≥」的是下限。</p>`; })()
+    + `<h3>先講結論：這些數字可以信到什麼程度</h3><ul><li><b>排名與趨勢</b>比絕對數字可信。同一套方法套在每一家，偏差方向大致相同。</li><li><b>絕對數字當量級看</b>：例如「御泉今天大約 2 萬」可信，「19,800元」的個位數沒有意義。</li><li><b>今天以後的日子不公平</b>：各家開放預約的天數不同（御泉只看得到 7 天），小泰空又用內部班表，未來的數字不能直接互比。</li><li><b>實色預約條比斜紋可信</b>。下表的「確定被約比例」越高，那個品牌的數字越可靠。</li></ul>`
+    + `<h3>一條預約條是怎麼來的</h3><table class="mt"><tr><th>條上的字</th><th>意思</th><th>可信度</th></tr>`
+    + `<tr><td><b>已約</b>／服務類別</td><td>預約系統直接回傳的已預約時段，起訖是真實值。目前只有植男有。</td><td>高</td></tr>`
+    + `<tr><td><b>被約走</b></td><td>較早的快照還可以約，後來從可約清單消失。也可能是店家關閉時段或老師請假。</td><td>中高</td></tr>`
+    + `<tr><td><b>推定</b>（斜紋）</td><td>在開放區間內，但從第一次看到就不可約。多半是更早被訂走；也可能是休息、內部占用、床位已滿。</td><td>中低</td></tr>`
+    + `<tr><td>沒有字的淡色塊</td><td>已經過去、來不及觀測，或只落在常態班表內、無法分辨是約滿還是沒排班。<b>不計入任何數字</b>。</td><td>—</td></tr></table>`
+    + `<h3>每個數字的來源與準確度</h3><table class="mt"><tr><th style="width:86px">數字</th><th>怎麼算</th><th>來源與基準</th><th>準確度（我的估計）</th></tr>`
+    + N.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('') + `</table>`
+    + `<h3>門檻與等級用的是什麼基準</h3><ul><li><b>準確度等級</b>：採用預測領域常用的四級分法——誤差 10% 以內「高度準確」、10–20%「良好」、20–50%「合理」、超過 50%「不準確」。這組分級在文獻中普遍被引用為 Lewis（1982）；也有學者提醒它不是絕對標準，最好另外跟簡單的基準做比較。這裡拿來當共同語言，不是保證。</li><li><b>樣本數</b>：估一個比例，在 95% 信心水準、誤差 ±10 個百分點下需要 97 筆（n = 1.96² × 0.25 ÷ 0.1²）。預約提前量每家要 97 筆，各段的佔比才站得住。</li><li><b>週期型態</b>：要估「星期幾」這種週期，預測實務建議至少 2 個、常用 2–3 個完整週期，而且資料雜訊越大需要越多。所以熱門時段每個星期幾要 3 天，整體採集抓 4 週。</li><li><b>沒有公認基準的</b>：確定被約比例 70%、床位數定案的條件。這兩項是這套方法特有的，門檻是我訂的。</li></ul>`
+    + `<h3>這些準確度是怎麼估出來的</h3><ul><li><b>有實測依據的</b>：拿小泰空做過一次對照，只用公開資料推理、再跟內部班表比（13 天、126 個上班人日）。結果：開始時間吻合 86%、結束時間吻合 72%、8% 的上班人日完全看不到、班表時數有 15% 落在可約範圍之外。</li><li><b>沒有實測、是我依資料結構判斷的</b>：上面表格裡各品牌的 ± 百分比。依據是格距粗細（15／30／60 分）、有沒有班表、有沒有直接給已約。請當成合理範圍，不是量測結果。</li></ul>`
+    + `<h3>校正狀態</h3>` + (cal.days
+        ? `<p>已經有 <b>${cal.days}</b> 個完整日可以拿小泰空的「推估」對「真實結帳」：</p><table class="mt"><tr><th>項目</th><th>推估</th><th>真實</th><th>推估是真實的</th></tr><tr><td>營收</td><td>${money(cal.revEst)}</td><td>${money(cal.revAct)}</td><td><b>${pct(cal.revEst,cal.revAct)}</b></td></tr><tr><td>預約筆數</td><td>${cal.cntEst} 筆</td><td>${cal.cntAct} 筆</td><td><b>${pct(cal.cntEst,cal.cntAct)}</b></td></tr><tr><td>服務時數</td><td>${hrs(cal.minEst)} 小時</td><td>${hrs(cal.minAct)} 小時</td><td><b>${pct(cal.minEst,cal.minAct)}</b></td></tr></table><p class="fn">推估的時數含店家緩衝，真實的是服務分鐘，所以推估會略高是正常的。</p>`
+        : `<p><b>還沒有校正結果。</b>採集從 12/11 下午才開始，那天不完整；要有完整的一天、而且小泰空的真實結帳已匯入，才能比對。小泰空的真實結帳已經是開頁面時即時讀取；有完整的一天之後，這一段會直接顯示「推估是真實的百分之幾」。</p>`)
+    + `<h3>會讓數字偏高或偏低的情況</h3><ul><li><b>偏高</b>：老師請假或店家關班（被當成被約）；床位滿時還有空的老師也變成不可約；連續長時間不可約被拆成多筆。</li><li><b>偏低</b>：沒有班表的品牌漏掉整天約滿的老師；加購、指定費沒算；開始採集前已經過去的時段沒有觀測。</li><li><b>小泰空在未來日期偏高</b>：班表內不可約的都算被約，而競品只能靠可約時段推定。</li></ul>`;
+  document.getElementById('man').classList.add('open');
+  document.getElementById('man').scrollTop = 0;
+}
+document.getElementById('manX').onclick = () => document.getElementById('man').classList.remove('open');
+document.getElementById('man').addEventListener('click', e => { if(e.target.id==='man') e.currentTarget.classList.remove('open'); });
+
+// ── 主繪製 ──
+function render(scrollNow){
+  vseg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.v===view));
+  const R = rangeOf(), lab = document.getElementById('dateLabel');
+  if(view==='day') lab.textContent = `${cur.slice(5).replace('-','/')}（${WD[dow(cur)]}）`;
+  else if(view==='week') lab.textContent = `${R[0].slice(5).replace('-','/')}–${R[6].slice(5).replace('-','/')}`;
+  else lab.textContent = `${cur.slice(0,4)}/${cur.slice(5,7)}`;
+  document.getElementById('prev').disabled = view==='day' && ALL.indexOf(cur)<=0;
+  document.getElementById('next').disabled = view==='day' && ALL.indexOf(cur)===ALL.length-1;
+  pick.value = cur;
+  if(sel===null) hidePop();
+  summary(R);
+  document.getElementById('board').classList.toggle('daycard', view==='day');
+  if(view==='day'){
+    if(!DATA.days[cur]) need(cur);
+    const day = DATA.days[cur] || {rows:[]};
+    if(day.finalAt) lab.textContent += '｜存檔';
+    renderV(day, scrollNow);
+  } else renderRange(R);
+  panel();
+}
+
+// ── 日檢視（直版）──
+function renderV(day, scrollNow){
+  const board = document.getElementById('board'), grid = document.getElementById('grid');
+  document.getElementById('tip').classList.remove('open'); TIPS = [];
+  const groups = []; let nCols = 0, nBr = 0;
+  for(const b of DATA.brands){
+    if(brandF!=='all' && brandF!==b.id) continue;
+    const rows = day.rows.filter(r => r.brand===b.id);
+    if(!rows.length) continue;
+    const names = [...new Set(rows.map(r=>r.branch))];
+    names.sort((a,c)=> b.branches.findIndex(x=>x.name===a) - b.branches.findIndex(x=>x.name===c));
+    const brs = names.map(bn => ({bn, info: b.branches.find(x=>x.name===bn) || {},
+      rs: rows.filter(r=>r.branch===bn).sort((a,c)=> ((a.win?a.win[0]:9999)-(c.win?c.win[0]:9999)) || a.name.localeCompare(c.name,'zh-Hant'))}));
+    nCols += rows.length; nBr += brs.length; groups.push({b, rows, brs});
+  }
+  let lo = 26, hi = 9;
+  for(const g of groups) for(const r of g.rows){
+    const xs = [r.win, r.typ, ...r.blocks.map(k=>[k.s,k.e])].filter(Boolean);
+    for(const [a,e] of xs){ lo = Math.min(lo, Math.floor(a/60)); hi = Math.max(hi, Math.ceil(e/60)); } }
+  if(lo >= hi){ lo = OPEN; hi = CLOSE; }
+  lo = Math.max(6, lo); hi = Math.min(27, hi);
+  const AX = 26, HEAD = 102;      // 表頭加高一點：窄欄也放得下小頭像＋筆數＋名字
+  const gaps = groups.length + nBr + nCols + 4;      // 邊線
+  const cw = Math.max(11, Math.min(46, Math.floor((board.clientWidth - AX - gaps) / Math.max(1,nCols) * 100) / 100));   // 不取整，讓欄位剛好鋪滿
+  const HH = Math.max(22, Math.min(64, Math.floor((board.clientHeight - HEAD - 8) / (hi-lo))));
+  const Y = m => (m/60 - lo) * HH, H = (hi-lo)*HH;
+  const fs = Math.max(9, Math.min(12, cw-3));
+  let h = `<div class="vwrap" style="--head-h:${HEAD}px"><div class="vaxis"><div class="vc" id="dtile"><b>${+cur.slice(5,7)}</b><hr><b>${+cur.slice(8,10)}</b><span class="wk">週${WD[dow(cur)]}</span></div><div class="vt" style="height:${H}px">`;
+  for(let i=lo;i<=hi;i++) h += `<span class="hh" style="top:${(i-lo)*HH}px">${String(i%24).padStart(2,'0')}</span>`;
+  h += '</div></div>';
+  const blocks = [];
+  if(!groups.length) h += `<div class="msg">這一天沒有觀測到任何排班或可約時段${day.missing?'（沒有這一天的存檔）':''}。</div>`;
+  for(const g of groups){
+    const b = g.b;
+    let cap=0, bk=0, cnt=0; for(const r of g.rows){ cnt+=r.cnt||0; if(r.win){ cap+=r.win[1]-r.win[0]; bk+=r.bookedMin||0; } }
+    const bw = g.rows.length*(cw+1);
+    const u = cap ? Math.round(bk/cap*100)+'%' : '';
+    const bt = TIPS.push(`<b>${esc(b.name)}</b><div class="tr"><span>上班</span><em>${g.rows.length} 位</em></div><div class="tr"><span>推估預約</span><em>${cnt} 筆</em></div><div class="tr"><span>開放時數${INFER[b.id]?'（推定）':''}</span><em>${hrs(cap)} 小時</em></div><div class="tr"><span>被約時數</span><em>${hrs(bk)} 小時</em></div><div class="tr"><span>時間利用率</span><em>${u||'—'}</em></div><div class="tr"><span>預約系統</span><em>${esc(b.system||'')}</em></div>`)-1;
+    h += `<div class="vbrand" style="--bc:${b.color}"><div class="vbh" data-ti="${bt}"><b>${esc(bw<64 ? (bw<40?ONE[b.id]:SHORT[b.id]) : b.name)}</b>`
+      + (bw>=44 && cnt ? `<i class="cnt">${cnt}</i>` : '') + (bw>=118 ? `<small>${g.rows.length}人 ${u}${INFER[b.id]?' 推定':''}</small>` : '') + `</div><div class="vbrs">`;
+    for(const br of g.brs){
+      const w = br.rs.length*(cw+1);
+      const beds = br.info.beds ? (br.info.beds.basis.startsWith('下限')?'≥':'')+br.info.beds.n+'床' : '';
+      const lab = w>=84 ? `${esc(br.bn)}${beds?' · '+beds:''}` : (w>=36 ? esc(br.bn.slice(0,Math.floor(w/10))) : esc(br.bn.slice(0,1)));
+      const pk = day.peak && day.peak[b.id+'|'+br.bn];
+      const st = TIPS.push(`<b>${esc(b.name)} · ${esc(br.bn)}</b><div class="tr"><span>上班</span><em>${br.rs.length} 位</em></div>` + (br.info.beds ? `<div class="tr"><span>床位</span><em>${beds}</em></div><div style="color:var(--kh);font-size:10.5px;white-space:normal;max-width:220px">${esc(br.info.beds.basis)}</div>` : `<div class="tr"><span>床位</span><em>還沒有數據</em></div>`) + (pk ? `<div class="tr"><span>當日同時被約峰值</span><em>${pk} 人</em></div>` : ''))-1;
+      h += `<div class="vbr"><div class="vsub" data-ti="${st}">${lab}</div><div class="vcols">`;
+      for(const r of br.rs){
+        const ri = blocks.push({r,k:null,b})-1;
+        h += `<div class="vcol" style="width:${cw}px"><button class="vnm${r.roam?' roam':''}${sel===ri?' sel':''}" data-i="${ri}">`
+          + (cw>=30 ? `<span class="pw">${avatar(r.brand, r.name, Math.min(30, Math.round(cw-8)))}${r.cnt ? `<i class="cnt">${r.cnt}</i>` : ''}</span><span class="zh hz" style="font-size:${Math.min(12,fs+1)}px">${esc(shortName(r.name))}</span>`
+              : avatar(r.brand, r.name, Math.max(11, Math.min(20, Math.round(cw-2)))) + (r.cnt ? `<i class="cnt">${r.cnt}</i>` : `<i class="c0"></i>`) + `<span class="zh" style="font-size:${fs}px">${esc(shortName(r.name))}</span>`) + `</button>`
+          + `<div class="vlane" style="height:${H}px;background-size:100% ${HH}px,100% ${HH/4}px">`;
+        if(r.win) h += `<div class="vshift" style="top:${Y(r.win[0])}px;height:${Y(r.win[1])-Y(r.win[0])}px;background-size:100% ${HH}px,100% ${HH/4}px;--off:${-Y(r.win[0])}px"></div>`;
+        if(r.typ) h += `<div class="vtyp" style="top:${Y(r.typ[0])}px;height:${Y(r.typ[1])-Y(r.typ[0])}px"></div>`;
+        if(r.countOnly){ const c=r.countOnly, p=c.cap?Math.round((c.cap-c.now)/c.cap*100):0;
+          const ct = TIPS.push(`<b>${esc(r.name)}</b><div style="white-space:normal;max-width:220px">這位老師今天只抓到「可約幾格」，沒有時段位置，所以畫不出預約條。</div><div class="tr"><span>目前可約</span><em>${c.now} 格</em></div><div class="tr"><span>基準</span><em>${c.cap} 格</em></div><div class="tr"><span>推定佔用</span><em>${p}%</em></div>`)-1;
+          h += `<div class="vcnt" data-ti="${ct}" style="top:${Y(Math.max(lo,13)*60)}px;height:${HH*4}px"><i style="height:${p}%"></i></div>`; }
+        for(const k of r.blocks){
+          const i = blocks.push({r,k,b})-1, top = Y(k.s), ht = Math.max(2, Y(k.e)-Y(k.s)-1);
+          const strong = k.k==='booked' || k.k==='gone' || k.k==='busy';
+          // 狀態直接寫在條上（不用圖例）：窄欄用直排；點一下出現泡泡
+          const word = k.k==='booked' ? (k.cat||'已約') : LBL[k.k];
+          h += `<button class="bk k-${k.k} ${dcl(k)}${sel===i?' sel':''}" data-i="${i}" style="top:${top}px;height:${ht}px" aria-label="${hm(k.s)}–${hm(k.e)} ${KIND[k.k].t}">`
+            + (word && ht>=22 ? `<span class="bl" style="font-size:${Math.max(8,Math.min(10.5,cw-5))}px">${esc(word)}${strong && ht>=44 ? `<s>${k.e-k.s}</s>` : ''}</span>` : '') + `</button>`;
+        }
+        h += '</div></div>';
+      }
+      h += '</div></div>';
+    }
+    h += '</div></div>';
+  }
+  if(cur===todayKey()){
+    const n=new Date(Date.now()+8*3600e3); let m=n.getUTCHours()*60+n.getUTCMinutes(); if(m < 6*60) m += 1440;
+    if(m>=lo*60 && m<=hi*60) h += `<div class="vnow" data-t="${hm(m)}" style="top:${HEAD+Y(m)}px"></div>`;
+  }
+  h += '</div>';
+  grid.innerHTML = h; grid._blocks = blocks;
+  bindTips();
+  const dt = document.getElementById('dtile'); if(dt) dt.onclick = () => { try{ pick.showPicker(); }catch(e){ pick.focus(); } };
+}
+
+// ── 週／月檢視（橫版）：品牌互比＋老師排行 ──
+const METRIC = {
+  booked:{t:'被約時數', u:'小時', f:hrs},
+  cnt:{t:'預約筆數', u:'筆', f:v=>v},
+  rev:{t:'推估營收', u:'元', f:money},
+  pay:{t:'推估老師收入', u:'元', f:money},
+  util:{t:'時間利用率', u:'', f:v=>Math.round(v*100)+'%', ratio:1},
+  open:{t:'開放預約時數', u:'小時', f:hrs},
+  staff:{t:'上班人數', u:'人', f:v=>v},
+};
+const mval = (x, m) => m==='util' ? (x.open ? x.booked/x.open : null) : (x[m]||0);
+function renderRange(R){
+  const board = document.getElementById('board'), grid = document.getElementById('grid');
+  document.getElementById('tip').classList.remove('open'); TIPS = [];
+  metric = hmK;      // 指標只有篩選列那一排，卡片與圖表共用
+  const today = todayKey(), M = METRIC[metric] || METRIC.booked;
+  const have = R.filter(d => STATS[d] && STATS[d].brands);
+  const brands = DATA.brands.filter(b => brandF==='all' || brandF===b.id);
+  const cwPx = Math.max(view==='week'?(metric==='rev'||metric==='pay'?72:52):24, Math.floor((board.clientWidth - 20 - 124 - (view==='week'?470:330)) / R.length));
+  const cls = d => (d===today?' tdy':'') + (d>today?' fut':'') + ((dow(d)===0||dow(d)===6)?' wkd':'');
+  const headDays = R.map(d => `<th class="dy${cls(d)}" data-d="${d}">${view==='week'?WD[dow(d)]:''}<b>${+d.slice(8)}</b></th>`).join('');
+  const cell = (v, max, color, d, ratio) => {
+    if(v===null || v===undefined) return `<td class="c na${d>today?' fut':''}">·</td>`;
+    const a = ratio ? Math.min(100, v*100) : (max ? v/max*100 : 0);
+    const al = v ? Math.max(8, Math.round(a*0.85)) : 0;
+    return `<td class="c${d>today?' fut':''}${al>62?' hi':''}" style="--bc:${color};--a:${al}">${v ? (view==='month' && cwPx<30 ? (ratio?Math.round(v*100):(metric==='rev'||metric==='pay'?'':(metric==='booked'||metric==='open'?Math.round(v/60):v))) : M.f(v)) : ''}</td>`; };
+  let h = `<div class="rg" style="--cw:${cwPx}px"><div class="rgbar">`
+    + `<span style="font-size:11.5px;color:var(--km)">${have.length ? `有資料 ${have.length}／${R.length} 天（${have[0].slice(5).replace('-','/')} 起）；斜紋＝尚未發生，數字為目前已排定` : ''}</span></div>`;
+  if(!have.length){ grid.innerHTML = h + `<div class="msg">這段期間還沒有資料（採集自 2026/12/11 開始）。</div></div>`; grid._blocks=[]; bindRange(); return; }
+  const hHead = h; h = '';
+
+  // 品牌互比
+  const brow = brands.map(b => { const per = R.map(d => { const s=STATS[d]; const x=s&&s.brands&&s.brands[b.id]; return x ? x : null; });
+    const tot = {staff:0,open:0,booked:0,cnt:0,rev:0,pay:0}; per.forEach(x=>{ if(x) for(const k in tot) tot[k]+=x[k]||0; });
+    return {b, per, tot}; });
+  const bmax = Math.max(1, ...brow.flatMap(r=>r.per.map(x=>x&&!M.ratio?mval(x,metric):0)));
+  const order = [...brow].sort((a,c)=>(mval(c.tot,metric)||0)-(mval(a.tot,metric)||0));
+  const gt = {staff:0,open:0,booked:0,cnt:0,rev:0,pay:0}; brow.forEach(r=>{ for(const k in gt) gt[k]+=r.tot[k]; });
+  const tcols = `<th class="t">被約時數</th><th class="t">筆數</th><th class="t">推估營收</th><th class="t">利用率</th>` + (view==='week' ? `<th class="t">開放時數</th>` : '');
+  const trow = (t, main) => `<td class="t${metric==='booked'?' main':''}">${hrs(t.booked)}</td><td class="t${metric==='cnt'?' main':''}">${t.cnt}</td><td class="t${metric==='rev'?' main':''}">${money(t.rev)}</td><td class="t${metric==='util'?' main':''}">${t.open?Math.round(t.booked/t.open*100)+'%':'—'}</td>` + (view==='week' ? `<td class="t${metric==='open'?' main':''}">${hrs(t.open)}</td>` : '');
+  h += `<h3>品牌互比 <small>${M.t}${M.u?'（'+M.u+'）':''}，依合計排序</small></h3><table class="rt"><thead><tr><th class="nm">品牌</th>${headDays}${tcols}</tr></thead><tbody>`;
+  order.forEach((r,i) => { h += `<tr class="${r.b.id==='xtk'?'me':''}"><td class="nm" style="--bc:${r.b.color}"><span class="rkn">${i+1}</span><span class="np">${esc(r.b.name)}</span>${INFER[r.b.id]?'<i class="inf">推定</i>':''}</td>`
+    + r.per.map((x,j)=>cell(x?mval(x,metric):null, bmax, r.b.color, R[j], M.ratio)).join('') + trow(r.tot) + `</tr>`; });
+  if(brands.length>1){
+    h += `<tr class="sum"><td class="nm">合計</td>` + R.map(d => { const s=STATS[d]; if(!s||!s.brands) return `<td class="c na">·</td>`;
+        const t={staff:0,open:0,booked:0,cnt:0,rev:0,pay:0}; brands.forEach(b=>{ const x=s.brands[b.id]; if(x) for(const k in t) t[k]+=x[k]||0; });
+        const v=mval(t,metric); return `<td class="c${d>today?' fut':''}" style="--bc:#888;--a:0">${v?(M.ratio?Math.round(v*100)+'%':(view==='month'&&cwPx<30?(metric==='rev'||metric==='pay'?'':(metric==='booked'||metric==='open'?Math.round(v/60):v)):M.f(v))):''}</td>`; }).join('') + trow(gt) + `</tr>`;
+    const me = brow.find(r=>r.b.id==='xtk');
+    if(me && !M.ratio) h += `<tr class="sum me"><td class="nm">小泰空佔比</td>` + R.map((d,j) => { const s=STATS[d]; if(!s||!s.brands) return `<td class="c na">·</td>`;
+        let t=0; brands.forEach(b=>{ const x=s.brands[b.id]; if(x) t+=mval(x,metric)||0; }); const v=me.per[j]?mval(me.per[j],metric):0;
+        return `<td class="c${d>today?' fut':''}" style="--bc:${BR.xtk.color};--a:${t?Math.round(v/t*70):0}">${t?Math.round(v/t*100)+(cwPx>=30?'%':''):''}</td>`; }).join('')
+      + `<td class="t">${gt.booked?Math.round(me.tot.booked/gt.booked*100)+'%':'—'}</td><td class="t">${gt.cnt?Math.round(me.tot.cnt/gt.cnt*100)+'%':'—'}</td><td class="t">${gt.rev?Math.round(me.tot.rev/gt.rev*100)+'%':'—'}</td><td class="t"></td>${view==='week'?`<td class="t">${gt.open?Math.round(me.tot.open/gt.open*100)+'%':'—'}</td>`:''}</tr>`;
+  }
+  h += `</tbody></table>`;
+
+  // 老師排行
+  const T = {};
+  R.forEach((d,j) => { const s=STATS[d]; if(!s||!s.staff) return;
+    for(const a of s.staff){ if(brandF!=='all' && a[0]!==brandF) continue;
+      const key=a[0]+'|'+a[2]; const t = T[key] || (T[key]={brand:a[0], name:a[2], brs:new Set(), per:Array(R.length).fill(null), tot:{staff:0,open:0,booked:0,cnt:0,rev:0,pay:0,actRev:0,actPay:0,hasAct:false}});
+      t.brs.add(a[1]);
+      const p = t.per[j] || (t.per[j]={staff:0,open:0,booked:0,cnt:0,rev:0,pay:0});
+      p.open+=a[3]; p.booked+=a[4]; p.cnt+=a[5]; p.rev+=a[6]; p.pay+=a[7]; p.staff = p.open>0?1:0;
+      t.tot.open+=a[3]; t.tot.booked+=a[4]; t.tot.cnt+=a[5]; t.tot.rev+=a[6]; t.tot.pay+=a[7]; if(a[3]>0) t.tot.staff++;
+      if(a.length>8){ t.tot.actRev+=a[8]; t.tot.actPay+=a[9]; t.tot.hasAct=true; } } });
+  const trs = Object.values(T).sort((a,c)=>(mval(c.tot,metric)||0)-(mval(a.tot,metric)||0) || c.tot.booked-a.tot.booked);
+  const tmax = Math.max(1, ...trs.flatMap(t=>t.per.map(x=>x&&!M.ratio?mval(x,metric):0)));
+  h += `<h3>老師排行 <small>${trs.length} 位，依${M.t}合計排序；收入＝推估營收 × 55%（小泰空另列真實薪資）</small></h3><table class="rt"><thead><tr><th class="nm">老師</th>${headDays}`
+    + `<th class="t">上班天</th><th class="t">被約時數</th><th class="t">筆數</th><th class="t">推估營收</th><th class="t">推估收入</th><th class="t">利用率</th>${view==='week'?'<th class="t">真實營收／薪資</th>':''}</tr></thead><tbody>`;
+  trs.forEach((t,i) => { const b=BR[t.brand];
+    h += `<tr class="${t.brand==='xtk'?'me':''}"><td class="nm" data-ti="${TIPS.push(`<b>${esc(t.name)}</b><div class="tr"><i style="background:${b.color}"></i><span>${esc(b.name)}</span><em>${esc([...t.brs].join('、'))}</em></div>` + (t.brs.size>1 ? `<div class="tr"><span>跑點</span><em>${t.brs.size} 個據點</em></div>` : ''))-1}"><span class="rkn">${i+1}</span><span class="dot" style="background:${b.color}"></span> ${esc(shortName(t.name))}<span class="bn">${esc(SHORT[t.brand])}${t.brs.size>1?'·跑點':''}</span></td>`
+      + t.per.map((x,j)=>cell(x?mval(x,metric):null, tmax, b.color, R[j], M.ratio)).join('')
+      + `<td class="t${metric==='staff'?' main':''}">${t.tot.staff}</td><td class="t${metric==='booked'?' main':''}">${hrs(t.tot.booked)}</td><td class="t${metric==='cnt'?' main':''}">${t.tot.cnt}</td><td class="t${metric==='rev'?' main':''}">${money(t.tot.rev)}</td><td class="t">${money(t.tot.pay)}</td><td class="t${metric==='util'?' main':''}">${t.tot.open?Math.round(t.tot.booked/t.tot.open*100)+'%':'—'}</td>`
+      + (view==='week' ? `<td class="t">${t.tot.hasAct?money(t.tot.actRev)+'／'+money(t.tot.actPay):''}</td>` : '') + `</tr>`; });
+  h += `</tbody></table>`;
+  let dtOpen = false; try{ dtOpen = localStorage.getItem('mkDetail')==='1'; }catch(e){}
+  const W = board.clientWidth, wide = W >= 900;
+  const charts = `<div class="charts${wide?' wide':''}" style="width:${W}px">`
+    + lineChart(R, brow, today, wide ? Math.round((W-10)*0.6) : W, M)
+    + barChart(trs, M, wide ? 14 : 10) + heatChart(R, brands, today, W) + leadChart(R, brands) + `</div>`;
+  grid.innerHTML = hHead + charts + `<details class="dt"${dtOpen?' open':''}><summary>明細表（品牌每日、老師每日）</summary>` + h + `</details></div>`;
+  grid._blocks = [];
+  const dt = grid.querySelector('details.dt'); if(dt) dt.ontoggle = () => { try{ localStorage.setItem('mkDetail', dt.open?'1':'0'); }catch(e){} };
+  bindRange(); bindTips(R);
+}
+// ── 圖表 ──
+const niceMax = m => { if(!(m>0)) return 1; const p=Math.pow(10,Math.floor(Math.log10(m))), n=m/p; return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p; };
+let TIPS = [];
+function lineChart(R, brow, today, W, M){
+  // 品牌走勢：一個品牌一條線，線尾直接標品牌名與數值；尚未發生的日子用淡線（＝目前已排定）
+  const wideNum = metric==='rev'||metric==='pay';
+  const Hh = 236, pL = wideNum ? 56 : 40, pR = wideNum ? 128 : 92, pT = 16, pB = 26, n = R.length;
+  const X = i => pL + (W-pL-pR) * (n===1 ? .5 : i/(n-1));
+  const series = brow.map(r => ({b:r.b, v:r.per.map(x => x ? mval(x, metric) : null)}));
+  const unit = (metric==='booked'||metric==='open') ? 60 : 1;      // 時數以小時為刻度單位
+  const mx = M.ratio ? Math.max(.1, Math.ceil(Math.max(0,...series.flatMap(s=>s.v.map(v=>v||0)))*10)/10) : niceMax(Math.max(0,...series.flatMap(s=>s.v.map(v=>v||0)))/unit)*unit;
+  const Y = v => pT + (Hh-pT-pB) * (1 - v/mx);
+  const tick = v => M.ratio ? Math.round(v*100)+'%' : (metric==='rev'||metric==='pay' ? num(v) : (metric==='booked'||metric==='open' ? Math.round(v/60*10)/10 : Math.round(v*10)/10));
+  let g = '';
+  R.forEach((d,i) => { if(dow(d)===0||dow(d)===6){ const w=(W-pL-pR)/Math.max(1,n-1); g += `<rect x="${X(i)-w/2}" y="${pT}" width="${w}" height="${Hh-pT-pB}" fill="#f7f4f1"/>`; } });
+  for(let k=0;k<=4;k++){ const v=mx*k/4, y=Y(v); g += `<line x1="${pL}" x2="${W-pR}" y1="${y}" y2="${y}" stroke="${k?'#eeeae6':'#cfc8c2'}" stroke-width="1"/><text x="${pL-6}" y="${y+3}" text-anchor="end" class="ax">${tick(v)}</text>`; }
+  const stepLab = n>16 ? 2 : 1;
+  R.forEach((d,i) => { if(i%stepLab===0 || d===today) g += `<text x="${X(i)}" y="${Hh-8}" text-anchor="middle" class="ax${d===today?' td':''}">${n<=7 ? WD[dow(d)]+' '+(+d.slice(8)) : +d.slice(8)}</text>`; });
+  const ti = R.indexOf(today);
+  if(ti>=0) g += `<line x1="${X(ti)}" x2="${X(ti)}" y1="${pT-4}" y2="${Hh-pB}" stroke="#6B625C" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${X(ti)}" y="${pT-6}" text-anchor="middle" class="ax td">今天</text>`;
+  const ends = [];
+  for(const s of series){
+    const pts = s.v.map((v,i)=>v===null?null:[X(i),Y(v),i]).filter(Boolean); if(!pts.length) continue;
+    const cut = ti<0 ? (R[0]>today ? -1 : n) : ti;
+    const past = pts.filter(p=>p[2]<=cut), fut = pts.filter(p=>p[2]>=cut);
+    const path = a => a.map((p,j)=>(j?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+    const me = s.b.id==='xtk';
+    if(fut.length>1) g += `<path d="${path(fut)}" fill="none" stroke="${s.b.color}" stroke-width="${me?2.5:2}" stroke-linejoin="round" stroke-linecap="round" opacity=".38"/>`;
+    if(past.length>1) g += `<path d="${path(past)}" fill="none" stroke="${s.b.color}" stroke-width="${me?3:2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    // 標記點放在「最後一個已發生的日子」（期間都還沒發生就放最後一點）；標籤一律排在右側
+    const e = past.length ? past[past.length-1] : pts[pts.length-1];
+    g += `<circle cx="${e[0]}" cy="${e[1]}" r="${me?5:4}" fill="${s.b.color}" stroke="#fff" stroke-width="2"/>`;
+    ends.push({s, x:W-pR, y:e[1], v:s.v[e[2]]});
+  }
+  // 線尾標籤：由上到下排開，至少隔 13px
+  ends.sort((a,b)=>a.y-b.y); let ly = -99;
+  for(const e of ends){ e.ly = Math.max(e.y+4, ly+13); ly = e.ly; }
+  const over = ly - (Hh-pB); if(over>0) for(const e of ends) e.ly -= over;
+  for(const e of ends) g += `<text x="${e.x+9}" y="${e.ly}" class="el${e.s.b.id==='xtk'?' me':''}"><tspan class="sw" fill="${e.s.b.color}">● </tspan>${esc(SHORT[e.s.b.id])} <tspan class="ev">${M.f(e.v)}</tspan></text>`;
+  // 滑過：每一天一個感應區
+  const tb = TIPS.length;
+  TIPS.push(...R.map((d,i) => { const rows = series.map(s=>({s, v:s.v[i]})).filter(r=>r.v!==null).sort((a,b)=>b.v-a.v);
+    return rows.length ? `<b>${d.slice(5).replace('-','/')}（${WD[dow(d)]}）${d>today?' · 尚未發生':''}</b>` + (ALL.includes(d) ? `<button class="go" data-d="${d}">看這一天 ›</button>` : '') + rows.map(r=>`<div class="tr${r.s.b.id==='xtk'?' me':''}"><i style="background:${r.s.b.color}"></i><span>${esc(r.s.b.name)}</span><em>${M.f(r.v)}${M.ratio?'':M.u==='元'?'':' '+M.u}</em></div>`).join('') : null; }));
+  const bw = (W-pL-pR)/Math.max(1,n-1);
+  R.forEach((d,i) => { g += `<rect class="hit" data-ti="${tb+i}" data-d="${d}" x="${X(i)-bw/2}" y="${pT}" width="${bw}" height="${Hh-pT-pB}" fill="transparent"/>`; });
+  g += `<line id="xh" x1="0" x2="0" y1="${pT}" y2="${Hh-pB}" stroke="#A39A93" stroke-width="1" visibility="hidden" pointer-events="none"/>`;
+  return `<div class="ck"><div class="ct"><b>品牌走勢</b><span>${M.t}${M.u?'（'+M.u+'）':''} · 每天一點；淡線＝尚未發生、目前已排定</span></div><svg class="lc" viewBox="0 0 ${W} ${Hh}" width="100%" style="display:block">${g}</svg></div>`;
+}
+function barChart(trs, M, topN){
+  // 老師排行：橫條，顏色＝品牌，條尾標數值
+  const list = trs.map(t => ({t, v: mval(t.tot, metric)})).filter(x => x.v).slice(0, topN);
+  const mx = Math.max(1e-9, ...list.map(x=>x.v));
+  let h = `<div class="ck"><div class="ct"><b>老師排行</b><span>${M.t} 前 ${list.length} 名（共 ${trs.length} 位）</span></div><div class="bars">`;
+  list.forEach((x,i) => { const t=x.t, b=BR[t.brand];
+    const tip = `<b>${esc(t.name)}</b><div class="tr"><i style="background:${b.color}"></i><span>${esc(b.name)}${t.brs.size>1?'（跑點）':''}</span><em>上班 ${t.tot.staff} 天</em></div><div class="tr"><span>被約時數</span><em>${hrs(t.tot.booked)} 小時</em></div><div class="tr"><span>預約筆數</span><em>${t.tot.cnt} 筆</em></div><div class="tr"><span>推估營收／收入</span><em>${money(t.tot.rev)}／${money(t.tot.pay)}</em></div><div class="tr"><span>利用率</span><em>${t.tot.open?Math.round(t.tot.booked/t.tot.open*100)+'%':'—'}</em></div>` + (t.tot.hasAct ? `<div class="tr"><span>真實營收／薪資</span><em>${money(t.tot.actRev)}／${money(t.tot.actPay)}</em></div>` : '');
+    const k = TIPS.push(tip)-1;
+    h += `<div class="br${t.brand==='xtk'?' me':''}" data-ti="${k}"><span class="bn"><em>${i+1}</em>${avatar(t.brand, t.name, 18)}${esc(shortName(t.name))}<small>${esc(SHORT[t.brand])}</small></span><span class="bt"><i style="width:${Math.max(1.5,x.v/mx*100).toFixed(1)}%;background:${b.color}"></i></span><span class="bx">${M.f(x.v)}</span></div>`; });
+  return h + (list.length ? '' : `<div class="msg" style="padding:16px">這段期間沒有資料</div>`) + `</div></div>`;
+}
+function heatChart(R, brands, today, W){
+  // 熱門時段：每個品牌一張小圖，列＝星期、欄＝小時；顏色越深＝那個小時平均同時被約的人數越多
+  const HRS = 17, WK = [1,2,3,4,5,6,0];
+  const days = R.filter(d => STATS[d] && STATS[d].hours);
+  if(!days.length) return `<div class="ck full"><div class="ct"><b>熱門時段</b><span>這段期間還沒有每小時資料</span></div></div>`;
+  const cols = W >= 900 ? 3 : 2;
+  let h = `<div class="ck full"><div class="ct"><b>熱門時段</b><span>平均同時被約人數 · 列＝星期、欄＝09–02 時 · 每個品牌以自己的最高值為最深 · 框起來的是尖峰${days.some(d=>d>today)?' · 含尚未發生的日子':''}</span></div><div class="heats" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">`;
+  for(const b of brands){
+    const g = WK.map(() => Array.from({length:HRS}, () => ({bk:0, op:0, n:0})));
+    for(const d of days){ const x = STATS[d].hours[b.id]; if(!x) continue; const r = WK.indexOf(dow(d));
+      for(let i=0;i<HRS;i++){ g[r][i].bk += x.b[i]; g[r][i].op += x.o[i]; g[r][i].n++; } }
+    let mx = 0, pk = null;
+    g.forEach((row,r) => row.forEach((c,i) => { c.v = c.n ? c.bk/60/c.n : null; if(c.v!==null && c.v>mx){ mx=c.v; pk=[r,i]; } }));
+    const tot = g.flat().reduce((a,c)=>a+c.bk,0);
+    h += `<div class="hm${b.id==='xtk'?' me':''}" style="--bc:${b.color}"><div class="hmh"><b>${esc(b.name)}</b><span>${pk ? '尖峰 週'+WD[WK[pk[0]]]+' '+String((9+pk[1])%24).padStart(2,'0')+' 時 · '+(Math.round(mx*10)/10)+' 人' : '沒有被約'}</span></div><div class="hmg">`;
+    h += `<i></i>` + Array.from({length:HRS},(_,i)=>`<i class="hx">${i%3===0?String((9+i)%24).padStart(2,'0'):''}</i>`).join('');
+    g.forEach((row,r) => { h += `<i class="hy">${WD[WK[r]]}</i>`;
+      row.forEach((c,i) => {
+        if(c.v===null){ h += `<i class="hc na"></i>`; return; }
+        const a = mx ? Math.round(c.v/mx*92) : 0, hr = String((9+i)%24).padStart(2,'0');
+        const k = TIPS.push(`<b>${esc(b.name)} · 週${WD[WK[r]]} ${hr}:00–${String((10+i)%24).padStart(2,'0')}:00</b><div class="tr"><span>平均同時被約</span><em>${Math.round(c.v*10)/10} 人</em></div><div class="tr"><span>平均開放</span><em>${Math.round(c.op/60/c.n*10)/10} 人</em></div><div class="tr"><span>這個時段利用率</span><em>${c.op?Math.round(c.bk/c.op*100)+'%':'—'}</em></div><div class="tr"><span>統計天數</span><em>${c.n} 天</em></div>`)-1;
+        h += `<i class="hc${pk&&pk[0]===r&&pk[1]===i?' pk':''}" data-ti="${k}" style="--a:${a}"></i>`; }); });
+    h += `</div></div>`;
+  }
+  return h + `</div></div>`;
+}
+const leadTxt = m => m >= 1440 ? `${Math.floor(m/1440)} 天${Math.round(m%1440/60) ? ' '+Math.round(m%1440/60)+' 小時' : ''}` : m >= 60 ? `${Math.floor(m/60)} 小時${m%60 ? ' '+(m%60)+' 分' : ''}` : `${m} 分`;
+function leadChart(R, brands){
+  // 預約提前量：客人在服務開始前多久下訂。每個品牌一條，分五段；只統計實際看到被訂走的預約
+  const BK = [['當天訂', d=>d===0], ['前一天', d=>d===1], ['2–3 天前', d=>d>=2&&d<=3], ['4–7 天前', d=>d>=4&&d<=7], ['一週以上', d=>d>=8]];
+  const RAMP = ['#F3E4DA','#E4C3B0','#CD9C84','#AE6C56','#7A4634'];
+  let any = 0;
+  const rows = brands.map(b => { const all = [];
+    for(const d of R){ const x = STATS[d] && STATS[d].lead && STATS[d].lead[b.id]; if(x) all.push(...x); }
+    any += all.length;
+    const cnt = BK.map(([,f]) => all.filter(a => f(a[1])).length);
+    const srt = all.map(a=>a[0]).sort((a,c)=>a-c), med = srt.length ? srt[Math.floor((srt.length-1)/2)] : null;
+    return {b, n: all.length, cnt, med}; });
+  let h = `<div class="ck full"><div class="ct"><b>預約提前量</b><span>客人在服務開始前多久下訂 · 只統計實際看到被訂走的預約（採集開始前就被約的算不出來）</span></div>`;
+  if(!any) return h + `<div class="msg" style="padding:18px">這段期間還沒有觀測到「剛被訂走」的預約。採集每小時比對一次，累積兩三週後會有分布。</div></div>`;
+  h += `<div class="ldk">` + BK.map(([t],i)=>`<span><i style="background:${RAMP[i]}"></i>${t}</span>`).join('') + `</div><div class="lds">`;
+  for(const r of rows){
+    h += `<div class="ld${r.b.id==='xtk'?' me':''}"><span class="ldn"><i class="dt" style="background:${r.b.color}"></i>${esc(r.b.name)}</span><span class="ldb">`;
+    if(!r.n) h += `<em class="none">還沒有可計算的預約</em>`;
+    else r.cnt.forEach((c,i) => { if(!c) return; const pc = c/r.n*100;
+      const k = TIPS.push(`<b>${esc(r.b.name)} · ${BK[i][0]}</b><div class="tr"><span>筆數</span><em>${c} 筆</em></div><div class="tr"><span>佔比</span><em>${Math.round(pc)}%</em></div><div class="tr"><span>可計算的預約</span><em>共 ${r.n} 筆</em></div>`)-1;
+      h += `<i data-ti="${k}" style="width:${pc.toFixed(1)}%;background:${RAMP[i]};color:${i>=3?'#fff':'#2C2520'}">${pc>=9?Math.round(pc)+'%':''}</i>`; });
+    h += `</span><span class="ldm">${r.n ? `中位數 <b>${leadTxt(r.med)}</b><small>${r.n} 筆${r.n<10?' · 樣本少':''}</small>` : ''}</span></div>`;
+  }
+  return h + `</div></div>`;
+}
+function bindTips(R){
+  // 觸控優先：手指點一下圖上的點、條、格子就出現資訊框，點別處收起；滑鼠滑過也會出現
+  const tip = document.getElementById('tip'), grid = document.getElementById('grid');
+  const hide = () => { tip.classList.remove('open'); const xh=document.getElementById('xh'); if(xh) xh.setAttribute('visibility','hidden'); };
+  const show = (el, ev) => { const html = TIPS[+el.dataset.ti]; if(!html) return hide();
+    tip.innerHTML = '<button class="tx" aria-label="關閉">✕</button>' + html; tip.classList.add('open');
+    const w = tip.offsetWidth, hh = tip.offsetHeight; let x = ev.clientX + 16; if(x + w > innerWidth - 8) x = ev.clientX - w - 16;
+    tip.style.left = Math.max(8,x)+'px'; tip.style.top = Math.max(8, Math.min(ev.clientY - hh - 14 > 8 ? ev.clientY - hh - 14 : ev.clientY + 18, innerHeight - hh - 8))+'px';
+    const xh = document.getElementById('xh');
+    if(xh){ if(el.classList.contains('hit')){ const cx = +el.getAttribute('x') + (+el.getAttribute('width'))/2; xh.setAttribute('x1',cx); xh.setAttribute('x2',cx); xh.setAttribute('visibility','visible'); } else xh.setAttribute('visibility','hidden'); } };
+  grid.onpointerdown = e => { const el = e.target.closest('[data-ti]'); if(el) show(el, e); else hide(); };
+  grid.onpointermove = e => { if(e.pointerType !== 'mouse') return; const el = e.target.closest('[data-ti]'); if(el) show(el, e); else hide(); };
+  grid.onpointerleave = e => { if(e.pointerType === 'mouse') hide(); };
+}
+let tipTile = null, lastTile = null;
+document.getElementById('tip').addEventListener('click', e => {
+  if(e.target.closest('.tx')){ document.getElementById('tip').classList.remove('open'); tipTile = null; document.querySelectorAll('.tl.pk').forEach(x=>x.classList.remove('pk')); const xh=document.getElementById('xh'); if(xh) xh.setAttribute('visibility','hidden'); return; }
+  const b = e.target.closest('.go'); if(!b) return;
+  if(b.classList.contains('flt')){ brandF = brandF===b.dataset.b ? 'all' : b.dataset.b; sel=null; tipTile=null; document.getElementById('tip').classList.remove('open'); render(); return; }
+  const d = b.dataset.d; if(ALL.includes(d)){ cur=d; view='day'; try{localStorage.setItem('mkView',view);}catch(e){} document.getElementById('tip').classList.remove('open'); render(true); } });
+document.addEventListener('pointerdown', e => { if(e.target.closest('#tip')) return; lastTile = tipTile && e.target.closest('.tl') ? tipTile : null; tipTile = null;
+  document.querySelectorAll('.tl.pk').forEach(x=>x.classList.remove('pk'));
+  if(!e.target.closest('#grid')) document.getElementById('tip').classList.remove('open'); });
+function bindRange(){
+  document.querySelectorAll('.rt th.dy').forEach(th => th.onclick = () => { const d=th.dataset.d; if(ALL.includes(d)){ cur=d; view='day'; try{localStorage.setItem('mkView',view);}catch(e){} render(true); } });
+}
+// 點預約條 → 泡泡；點老師名字 → 右側面板（當天摘要）
+const pop = document.getElementById('pop');
+let popAt = 0;
+function hidePop(){ pop.classList.remove('open'); }
+function showPop(pt){
+  const it = (document.getElementById('grid')._blocks||[])[sel]; if(!it || !it.k) return hidePop();
+  const {r,k,b} = it, strong = k.k==='booked'||k.k==='gone'||k.k==='busy';
+  let rows = '';
+  if(k.cat) rows += `<div class="r"><span>服務類別</span><b>${esc(k.cat)}</b></div>`;
+  if(strong && k.rev!==undefined) rows += `<div class="r"><span>推估</span><b>${k.svc&&k.svc.length ? k.svc.length+' 筆（'+k.svc.map(x=>x+' 分').join('＋')+'）· '+k.rev.toLocaleString()+' 元' : '區塊太短，不計'}</b></div>`;
+  if(strong && k.revWhy) rows += `<div class="r"><span>計價</span><b>${esc(k.revWhy)}</b></div>`;
+  if(k.lead!==undefined) rows += `<div class="r"><span>提前量</span><b>提前 ${leadTxt(k.lead)}訂${k.leadW?'（誤差 ±'+Math.round(k.leadW/2)+' 分）':''}</b></div>`;
+  if(k.at) rows += `<div class="r"><span>何時被約</span><b>${fmtAt(k.at)} 前不久</b></div>`;
+  if(k.store) rows += `<div class="r"><span>推定店別</span><b>${esc(k.store)}</b></div>`;
+  if(k.state) rows += `<div class="r"><span>狀態</span><b>${esc(k.state)}</b></div>`;
+  pop.style.setProperty('--bc', b.color);
+  pop.innerHTML = `<div class="ph">${avatar(r.brand, r.name, 26)}<b>${esc(r.name)}</b><span style="font-size:11px;color:rgba(255,255,255,.6)">${esc(b.name)}・${esc(r.branch)}</span><button id="popX" aria-label="關閉">✕</button></div>`
+    + `<span class="st">${KIND[k.k].t}</span><div class="tm">${hm(k.s)}–${hm(k.e)}<small>${durTxt(k.e-k.s)}</small></div>${rows}<p>${KIND[k.k].d}</p><button class="more" id="popMore">這位老師當天全部</button>`;
+  pop.classList.add('open'); popAt = Date.now();
+  const w = pop.offsetWidth, hh = pop.offsetHeight;
+  let x = pt.right + 8; if(x + w > innerWidth - 8) x = pt.left - w - 8; if(x < 8) x = 8;
+  pop.style.left = x + 'px'; pop.style.top = Math.max(8, Math.min(pt.top, innerHeight - hh - 8)) + 'px';
+  document.getElementById('popX').onclick = e => { e.stopPropagation(); hidePop(); };
+  document.getElementById('popMore').onclick = e => { e.stopPropagation(); hidePop();
+    const bl = document.getElementById('grid')._blocks; sel = bl.findIndex(x => x.r===r && !x.k); render(); document.getElementById('panel').classList.add('open'); };
+}
+document.getElementById('grid').onclick = e => {
+  const b = e.target.closest('.bk,.vnm'); if(!b){ hidePop(); return; }
+  sel = +b.dataset.i;
+  if(b.classList.contains('bk')){ const rc = b.getBoundingClientRect(), pt = {left:rc.left, right:rc.right, top:Math.max(rc.top, e.clientY-40)};
+    document.getElementById('panel').classList.remove('open'); render(); showPop(pt); }
+  else { hidePop(); render(); document.getElementById('panel').classList.add('open'); }
+};
+document.getElementById('board').addEventListener('scroll', hidePop, {passive:true});
+// 點條會重畫整個格線，原本被點的元素已不在頁面上，所以用開啟時間判斷，不靠 closest
+document.addEventListener('click', e => { if(Date.now()-popAt < 250) return; if(!e.target.closest('#pop')) hidePop(); });
+function panel(){
+  const body = document.getElementById('pBody'), ctx = document.getElementById('ctxText');
+  const blocks = document.getElementById('grid')._blocks || [];
+  if(sel===null || !blocks[sel]){
+    ctx.textContent = '各品牌資料可信度';
+    body.innerHTML = `<div class="note">這頁沒有任何顧客資料：所有區塊都是從各店「公開可約時段」反推出來的。點任一區塊可看它是怎麼被推出來的。</div>`
+      + `<table class="rel"><tr><th>品牌</th><th>可信度</th><th>公開資料／限制</th></tr>`
+      + REL.map(([id,s,a,l]) => `<tr><td><span class="dot" style="background:${BR[id].color}"></span> ${esc(BR[id].name)}</td><td class="stars">${s}</td><td>${esc(a)}<br><span style="color:var(--ink3)">${esc(l)}</span></td></tr>`).join('')
+      + `</table><h4>怎麼讀</h4><div class="note">白底＝班表或當日可約範圍內還能約；實色＝確定被約；斜紋＝推定；虛線框＝常態班表窗。<br>「觀測到被約」需要先看過它可約，所以採集越早開始、越密，實色越多、斜紋越少。</div>`;
+    return;
+  }
+  const {r,k,b} = blocks[sel];
+  if(!k){   // 點的是老師名字：只顯示這位老師當天的摘要
+    ctx.textContent = `${cur.slice(5).replace('-','/')} · ${r.name}`;
+    let rv = `<dt>品牌／分店</dt><dd>${esc(b.name)}／${esc(r.branch)}</dd><dt>當日範圍</dt><dd class="mono">${r.win?hm(r.win[0])+'–'+hm(r.win[1]):'—'} <span style="font-family:var(--sans);color:var(--ink3)">${esc(r.winBasis||'')}</span></dd>`;
+    if(r.typ) rv += `<dt>常態班表窗</dt><dd class="mono">${hm(r.typ[0])}–${hm(r.typ[1])}</dd>`;
+    rv += `<dt>開放預約時數</dt><dd class="mono">${r.win?durTxt(r.win[1]-r.win[0]):'—'}${INFER[r.brand]?' <span class="inf">推定</span>':''}</dd><dt>被約時數／可約</dt><dd class="mono">${durTxt(r.bookedMin||0)}／${durTxt(r.freeMin||0)}</dd><dt>觀測次數</dt><dd class="mono">${r.nObs||0} 張快照</dd>`;
+    if(r.revEst!==undefined) rv += `<dt>推估營收</dt><dd class="mono">${(r.revEst||0).toLocaleString()} 元</dd><dt>推估收入</dt><dd class="mono">${(r.payEst||0).toLocaleString()} 元 <span style="font-family:var(--sans);color:var(--ink3)">營收 × 55%</span></dd>`;
+    if(r.act) rv += `<dt>真實結帳</dt><dd class="mono">${r.act.n} 筆 · ${r.act.rev.toLocaleString()} 元 · 薪資 ${r.act.pay.toLocaleString()} 元</dd>`;
+    if(r.roam) rv += `<dt>跑點</dt><dd>${esc(r.roam.join('、'))}</dd>`;
+    if(r.countOnly) rv += `<dt>僅有格數</dt><dd>可約 ${r.countOnly.now}／基準 ${r.countOnly.cap} 格</dd>`;
+    const list = r.blocks.filter(x=>x.k!=='buf').map(x=>`<tr><td class="mono">${hm(x.s)}–${hm(x.e)}</td><td>${KIND[x.k].t}${x.store?'（'+esc(x.store)+'）':''}</td></tr>`).join('');
+    body.innerHTML = `<div class="ph2">${avatar(r.brand, r.name, 56)}<div><h3>${esc(r.name)}</h3><span class="kind" style="--c:${b.color}">${esc(b.name)}</span></div></div><dl class="kv">${rv}</dl>`
+      + (list ? `<h4>當天區塊</h4><table class="rel">${list}</table>` : '');
+    return;
+  }
+  ctx.textContent = `${cur.slice(5).replace('-','/')} ${hm(k.s)}–${hm(k.e)} · ${r.name}`;
+  let kv = `<dt>品牌／分店</dt><dd>${esc(b.name)}／${esc(r.branch)}</dd><dt>時間</dt><dd class="mono">${hm(k.s)}–${hm(k.e)}（${durTxt(k.e-k.s)}）</dd>`;
+  if(k.cat) kv += `<dt>服務類別</dt><dd>${esc(k.cat)}</dd>`;
+  if(k.rev!==undefined) kv += `<dt>推估金額</dt><dd><span class="mono">${k.rev.toLocaleString()} 元</span>${k.svc&&k.svc.length?'（'+k.svc.map(x=>x+' 分').join('＋')+'）':'（區塊太短，不計）'}<br><span style="color:var(--ink3);font-size:12px">${esc(k.revWhy||'')}</span></dd>`;
+  if(k.k_ || k.k==='booked') { if(k.state) kv += `<dt>狀態</dt><dd>${esc(k.state)}</dd>`; }
+  if(k.at) kv += `<dt>消失時間</dt><dd class="mono">${fmtAt(k.at)} 的快照起不可約</dd>`;
+  if(k.store) kv += `<dt>推定店別</dt><dd>${esc(k.store)}（整店標記 ${hm(k.ms)}${k.me?'–'+hm(k.me):''}）</dd>`;
+  if(k.storeAmb) kv += `<dt>推定店別</dt><dd>無法唯一判定（${esc(k.storeAmb.join('／'))}）</dd>`;
+  let rv = `<dt>當日範圍</dt><dd class="mono">${r.win?hm(r.win[0])+'–'+hm(r.win[1]):'—'} <span style="font-family:var(--sans);color:var(--ink3)">${esc(r.winBasis||'')}</span></dd>`;
+  if(r.typ) rv += `<dt>常態班表窗</dt><dd class="mono">${hm(r.typ[0])}–${hm(r.typ[1])}</dd>`;
+  rv += `<dt>被約時數／可約</dt><dd class="mono">${durTxt(r.bookedMin||0)}／${durTxt(r.freeMin||0)}</dd><dt>觀測次數</dt><dd class="mono">${r.nObs||0} 張快照</dd>`;
+  if(r.roam) rv += `<dt>跑點</dt><dd>${esc(r.roam.join('、'))}</dd>`;
+  if(r.status) rv += `<dt>系統狀態</dt><dd class="mono">${esc(r.status)}</dd>`;
+  body.innerHTML = `<h3>${esc(r.name)}</h3><span class="kind" style="--c:${b.color}">${KIND[k.k].t}</span>`
+    + `<dl class="kv">${kv}</dl><div class="note">${KIND[k.k].d}</div><h4>這位老師當天</h4><dl class="kv">${rv}</dl>`;
+}
+render(true);
+window.__mk = { set(o){ if(o.view) view=o.view; if(o.cur) cur=o.cur; if(o.hmK) hmK=o.hmK; if(o.lens) lens=o.lens; if('brandF' in o) brandF=o.brandF; render(true); }, openManual, get state(){ return {view, cur, hmK, lens, brandF, dates:DATA.dates, archive:DATA.archive, calib:DATA.calib, liveActual:!!DATA.liveActual}; } };
+</script>
+</body>
+</html>
