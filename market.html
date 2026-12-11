@@ -1075,6 +1075,7 @@ function render(scrollNow){
   document.getElementById('prev').disabled = view==='day' && ALL.indexOf(cur)<=0;
   document.getElementById('next').disabled = view==='day' && ALL.indexOf(cur)===ALL.length-1;
   pick.value = cur;
+  document.getElementById('todayBtn').textContent = view==='day' ? '今天' : view==='week' ? '本週' : '本月';      // 回到現在這一天／週／月
   if(sel===null) hidePop();
   if(window.__ensureReal) window.__ensureReal(R, cur, view, () => render());
   summary(R);
