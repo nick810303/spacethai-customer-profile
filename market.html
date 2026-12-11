@@ -439,7 +439,8 @@
   /* 進度條調細 */
   .pgb{height:6px;margin:12px 0 9px} .pgb > i{min-width:6px}
   .pgi .b{height:4px} .pgi{gap:3px 10px} .pgi .d em{font-style:normal;color:#B8A397}
-  .cmp tr.grd td{text-align:center} .cmp tr.grd span{display:inline-block;font:700 10.5px Manrope,'Noto Sans TC';border-radius:999px;padding:1px 9px}
+  .cmp tr.grd td{text-align:center} .cmp tr.grd span,.mbd span.g0,.mbd span.g1,.mbd span.g2,.mbd span.g3,.mbd span.g4{display:inline-block;font:700 10.5px Manrope,'Noto Sans TC';border-radius:999px;padding:1px 9px;white-space:nowrap}
+  .cmp td br + span[class^=g]{margin-top:4px}
   .g1{background:#E3F1E7;color:#2a7d4f} .g2{background:#EAF0E0;color:#55702A} .g3{background:#FBF0DC;color:#8B6914} .g4{background:#F9E3E1;color:#B3261E} .g0{background:#F1ECE8;color:var(--km)}
   .pgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:0 0 12px;padding:9px 12px;background:#fff;border:1px solid var(--kbr);border-radius:10px}
   .pgs div{display:flex;flex-direction:column;min-width:0} .pgs b{font:800 15px/1.3 Manrope,'Noto Sans TC',sans-serif;color:var(--kt);display:inline} .pgs small{font:700 10px Manrope,'Noto Sans TC';color:var(--km)}
@@ -457,6 +458,31 @@
   .rt th.so{cursor:pointer;white-space:nowrap} .rt th.so i{font-style:normal;font-size:8px;margin-left:3px;color:#C9B9AE} .rt th.so.on{color:var(--kt)} .rt th.so.on i{color:var(--brand,#AE6C56)}
   .rt .nm .pav{vertical-align:middle;margin-right:5px;box-shadow:0 0 0 1px var(--kbr)} .rt .nm .dot{vertical-align:middle}
   .rt .nm{min-width:150px}
+  /* ══ iPhone（寬度 560 以下）：整頁上下滑，排行卡縮成一排數字，時間軸佔滿一個螢幕；iPad 不受影響 ══ */
+  @media (max-width:560px){
+    body{display:block;height:auto;min-height:100dvh}
+    .top{padding:8px 10px 6px} .main{padding:0 10px 10px}
+    .hdr{gap:10px;padding:8px 10px;overflow-x:auto}
+    .fbar{gap:6px} .fbar .fl{font-size:10.5px} .fbar .fgrp{display:flex;align-items:center;gap:5px;min-width:0}
+    .fbar .fgrp:has(#metSeg){flex:1 1 100%;order:3} #metSeg{display:flex;flex:1;min-width:0} #metSeg button{flex:1 1 auto;padding:5px 1px;font-size:11px;justify-content:center;letter-spacing:-.03em}
+    .fbar .fgrp:has(#lensSeg){order:4} #infoBtn{order:5;margin-left:auto}
+    .seg.datenav{flex:1;min-width:0} .seg.datenav .d{flex:1;text-align:center;justify-content:center}
+    #sumBar{padding:8px 9px 9px} .rkh{flex-wrap:wrap;gap:2px 8px} .rkh .fn,.rkh small{font-size:10px}
+    .hero{padding:5px 9px;gap:8px} .hero .ht b,.hero .ht .h1{font-size:14px}
+    .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    .tl .tg{font-size:10.5px;padding:1px 6px 5px} .tl .tg span{gap:0 3px;flex-wrap:wrap;justify-content:space-between} .tl .tg span .ttl{margin-right:auto} .tl .th{padding:3px 6px}
+    body[data-view="day"] .main{padding:0 0 0} body[data-view="day"] .board{height:calc(100dvh - 6px);border-radius:0}
+    body:not([data-view="day"]) .board{height:auto;overflow:visible}
+    .rg{min-width:0} .charts{width:auto !important} details.dt{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    #man{padding:8px 6px 30px} .mbox{border-radius:12px} .mhd{flex-wrap:wrap} .cmpw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .pgl{grid-template-columns:minmax(0,1fr)} .pgs{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .mbd table.mt{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch} details.mdt{padding:0 9px}
+    /* 老師當天全部：不佔滿整個畫面，改成置中的泡泡 */
+    .panel{top:50%;bottom:auto;left:12px;right:12px;width:auto;max-width:none;max-height:76dvh;border:1px solid var(--kbr);border-radius:14px;overflow:hidden;box-shadow:0 14px 44px rgba(58,45,39,.32);transform:translateY(-50%) scale(.96);opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease}
+    .panel.open{transform:translateY(-50%);opacity:1;pointer-events:auto}
+    .panel .body{overflow:auto;-webkit-overflow-scrolling:touch}
+    #pop,#tip{max-width:calc(100vw - 16px)}
+  }
   /* 說明書精簡版 */
   .mbd .lede{margin:12px 0 2px;font-size:13px} .mbd ul.tight{margin:8px 0 0} .mbd ul.tight li{margin:3px 0}
   .pgx{margin-top:8px} .pgl{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:8px 24px}
@@ -1080,7 +1106,7 @@ function openManual(){
     + `</table></details>`
     + `<details class="mdt"><summary>新班表上線是怎麼觀察的，以及已記到的紀錄</summary><p>每小時採集會記下每家「最遠排到哪一天」，一往後推就記下發生在哪兩次採集之間，累積後判斷是每月幾號放整月、每週或每兩週放一次、固定天數每天往後滾，還是每位老師各自上線。精度是一小時；深夜 02–08 點不採集，那段時間上線的會算在早上第一次。整月或每週放的要實際看到兩次、每天滾動的要連續七次才定案。</p><table class="mt"><tr><th style="width:74px">品牌</th><th>觀察到的上線紀錄（發生在哪兩次採集之間：從 → 到）</th><th>各老師最遠排到</th></tr>`
     + DATA.brands.map(b => { const r = RL[b.id]; if(!r) return `<tr><td class="bn">${dot(b.id)}</td><td colspan="2">還沒有資料</td></tr>`;
-        return `<tr><td class="bn">${dot(b.id)}</td><td>${(r.jumps||[]).length ? r.jumps.slice(-4).map(j => `${j.window}：${md2(j.from)} → ${md2(j.to)}（+${j.days} 天）`).join('<br>') : '還沒有'}</td><td>${(r.spread||0) >= 4 ? (r.teachers||[]).map(([n,d]) => `${esc(shortName(n))} ${md2(d)}`).join('、') : '大致相同（'+md2(r.frontier)+'）'}</td></tr>`; }).join('')
+        return `<tr><td class="bn">${dot(b.id)}</td><td>${(r.kind==='known' ? '<b>已知：</b>'+esc(r.text.split('；')[0])+'<br>' : '') + ((r.jumps||[]).length ? r.jumps.slice(-4).map(j => `${j.window}：${md2(j.from)} → ${md2(j.to)}（+${j.days} 天）`).join('<br>') : (r.kind==='known' ? '還沒實際觀察到（採集從 12/11 開始，下次開放時會記下來）' : '還沒有'))}</td><td>${(r.spread||0) >= 4 ? (r.teachers||[]).map(([n,d]) => `${esc(shortName(n))} ${md2(d)}`).join('、') : '大致相同（'+md2(r.frontier)+'）'}</td></tr>`; }).join('')
     + `</table></details>`
     // ③ 每個數字怎麼算
     + `<h3>三、每個數字怎麼算</h3><table class="mt"><tr><th style="width:92px">預約條上的字</th><th>意思</th><th style="width:70px">可信度</th></tr>`
@@ -1115,7 +1141,7 @@ function render(scrollNow){
   else lab.textContent = `${cur.slice(0,4)}/${cur.slice(5,7)}`;
   document.getElementById('prev').disabled = view==='day' && ALL.indexOf(cur)<=0;
   document.getElementById('next').disabled = view==='day' && ALL.indexOf(cur)===ALL.length-1;
-  pick.value = cur;
+  pick.value = cur; document.body.dataset.view = view;
   document.getElementById('todayBtn').textContent = view==='day' ? '今天' : view==='week' ? '本週' : '本月';      // 回到現在這一天／週／月
   if(sel===null) hidePop();
   if(window.__ensureReal) window.__ensureReal(R, cur, view, () => render());
@@ -1153,7 +1179,8 @@ function renderV(day, scrollNow){
   lo = Math.max(6, lo); hi = Math.min(27, hi);
   const AX = 26, HEAD = 102;      // 表頭加高一點：窄欄也放得下小頭像＋筆數＋名字
   const gaps = groups.length + nBr + nCols + 4;      // 邊線
-  const cw = Math.max(11, Math.min(46, Math.floor((board.clientWidth - AX - gaps) / Math.max(1,nCols) * 100) / 100));   // 不取整，讓欄位剛好鋪滿
+  const PHONE = innerWidth <= 560;
+  const cw = Math.max(PHONE ? 22 : 11, Math.min(46, Math.floor((board.clientWidth - AX - gaps) / Math.max(1,nCols) * 100) / 100));   // 不取整，讓欄位剛好鋪滿
   const HH = Math.max(22, Math.min(64, Math.floor((board.clientHeight - HEAD - 8) / (hi-lo))));
   const Y = m => (m/60 - lo) * HH, H = (hi-lo)*HH;
   const fs = Math.max(9, Math.min(12, cw-3));
