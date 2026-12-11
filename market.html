@@ -1008,6 +1008,8 @@ function openManual(){
     ['床位數定案', bedAll ? bedOk/bedAll : 0, `${bedOk}／${bedAll} 個據點已確定`, '其餘只有下限，要等生意滿到上限、或累積夠多天沒再被超過', '自訂。沒有公認基準'],
     (() => { const ids = ['yuquan','soulbody','hotcake','senspa'], ok = ids.filter(i => (BUFS[i]||{}).status==='ok').length, least = Math.min(...ids.map(i => (BUFS[i]||{}).n||0));
       return ['緩衝結構定案', ids.reduce((a,i)=>a+Math.min(1,((BUFS[i]||{}).n||0)/30),0)/ids.length, `${ok}／4 家已推定（樣本最少的 ${least}／30 筆）`, '御泉、S&B、永和32、禪風各自的預約前後緩衝；定案後被約時數才是扣掉緩衝的公平值', '每家 30 筆單獨的預約可供判讀（統計上常用的小樣本下限，經驗法則）']; })(),
+    (() => { const RL = DATA.releases || {}, ids = DATA.brands.map(b=>b.id), dn = ids.filter(i => (RL[i]||{}).done).length;
+      return ['班表上線規律定案', ids.reduce((a,i)=>{ const r=RL[i]||{}; return a + Math.min(1, (r.have||0)/(r.need||2)); },0)/ids.length, `${dn}／${ids.length} 家已定案`, '每家是每月幾號放、每週幾放，還是每天往後滾一天', '整月或每週放的要親眼看到兩次，每天滾動的要連續看到七次（自訂）']; })(),
     ['推估對真實的校正', Math.min(1, (cal.days||0)/CAL_D), `${cal.days||0} 個完整日／需要 ${CAL_D} 個`, '拿小泰空的推估對真實結帳，每天自動累積（真實結帳在開頁面時即時讀取）', '2 個完整的週一至週日，平日假日都涵蓋到兩次'],
   ];
   const overall = G.reduce((a,g)=>a+g[1],0)/G.length;
@@ -1050,6 +1052,13 @@ function openManual(){
     + `<tr><td>沒有字的淡色塊</td><td>已經過去、來不及觀測，或只落在常態班表內、無法分辨是約滿還是沒排班。<b>不計入任何數字</b>。</td><td>—</td></tr></table>`
     + `<h3>每個數字的來源與準確度</h3><table class="mt"><tr><th style="width:86px">數字</th><th>怎麼算</th><th>來源與基準</th><th>準確度（我的估計）</th></tr>`
     + N.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('') + `</table>`
+    + (() => { const RL = DATA.releases || {}; const md2 = d => d ? d.slice(5).replace('-','/') : '—';
+        const rows = DATA.brands.map(b => { const r = RL[b.id] || RL[b.id==='xtk'?'xtk':b.id]; if(!r) return `<tr><td class="bn">${dot(b.id)}</td><td colspan="4">還沒有資料</td></tr>`;
+          const rec = (r.jumps||[]).length ? r.jumps.slice(-4).map(j => `${j.window}：${md2(j.from)} → ${md2(j.to)}（+${j.days} 天）`).join('<br>') : '還沒有';
+          const st = r.kind==='known' ? '<span class="g1">已知</span>' : r.done ? '<span class="g1">已定案</span>' : r.kind==='guess' ? '<span class="g3">推測中</span>' : r.kind==='none' ? '<span class="g0">觀察中</span>' : `<span class="g2">觀察中 ${r.have}／${r.need}</span>`;
+          const tt = (r.spread||0) >= 4 ? '<br><span style="color:var(--kh)">各老師最遠排到：' + (r.teachers||[]).map(([n,d]) => `${esc(shortName(n))} ${md2(d)}`).join('、') + '</span>' : '';
+          return `<tr><td class="bn">${dot(b.id)}</td><td><b>${md2(r.frontier)}</b></td><td>${esc(r.text)}${tt}</td><td>${rec}</td><td>${st}</td></tr>`; }).join('');
+        return `<h3>新班表上線規律</h3><p>每家店放出未來班表的方式不同：有的每月固定一天放整個月，有的每週或每兩週放一次，有的固定只開放幾天、每天往後滾一天，也有每位老師各自上線的。每小時採集會記下「最遠排到哪一天」，一往後推就記下時間，累積後就能看出是每月幾號、每週幾、還是每天幾點。</p><table class="mt"><tr><th style="width:74px">品牌</th><th>目前排到</th><th>看起來的規律</th><th>觀察到的上線紀錄（發生在哪兩次採集之間：從 → 到）</th><th>狀態</th></tr>${rows}</table><p class="fn">上線時刻只能定位到「兩次採集之間」，所以精度是一小時（深夜 02–08 點不採集，那段時間上線的會算在早上第一次採集）。定案條件：整月或每週放的要親眼看到兩次；每天滾動的要連續看到七次。這兩個門檻是我訂的。</p>`; })()
     + `<h3>緩衝結構觀察</h3><p>兩筆預約之間會留清潔或休息的緩衝，這段時間在可約時段上也是「不可約」。如果不扣掉，緩衝長的被約時數就會被高估。<b>緩衝不一定是全店統一的，也可能跟老師個人的習慣有關</b>，所以品牌和老師兩層都觀察；換算時優先用那位老師自己的緩衝，樣本不夠才用品牌的。做法是長期收集「前後都還有空檔的單獨不可約區塊」（最可能是單獨一筆預約），用區塊長度減掉該店最接近的服務時長，看多出來的時間最常是多少。</p><table class="mt"><tr><th style="width:74px">品牌</th><th>目前判斷</th><th>樣本</th><th>吻合度</th><th>多出來的時間分布（分鐘：筆數）</th><th>老師之間</th></tr>`
     + DATA.brands.map(b => { const e = BUFS[b.id] || {}; return `<tr><td class="bn">${dot(b.id)}</td><td>${bufTxt(b.id)}</td><td>${e.n===null||e.n===undefined ? '—' : e.n+' 筆'+(e.nGone?'（其中實際看到被訂走 '+e.nGone+'）':'')}</td><td>${e.match===null||e.match===undefined ? '—' : Math.round(e.match*100)+'%'}</td><td>${(e.hist||[]).map(([m,n])=>`${m}：${n}`).join('　') || '—'}</td><td>${tBuf(e)}</td></tr>`; }).join('')
     + `</table><p class="fn">品牌要滿 30 筆、單一老師要滿 10 筆，而且六成以上落在同一個值，才會採用推定的緩衝來換算；在那之前先用預設值（御泉、S&B、永和32 前後合計 30 分，禪風 0 分）。量測精度受各店時段格距限制：15 分一格的店量得到 15 分，30 分一格的店只量得到 30 分。小泰空自己的資料用這個方法算出 30 分，跟實際的前後各 15 分一致，表示方法可用。</p>`
