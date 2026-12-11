@@ -663,7 +663,7 @@ async function loadMarket(){
       rest(`market_days?select=day,data&day=gte.${today}&order=day.asc`),
       rest(`market_days?select=day&day=lt.${today}&order=day.asc`) ]);
     if(!meta.length){ _msg('這個帳號沒有市場監控的讀取權限。<br>目前只開放給 Nick 與 Eric。'); throw new Error('forbidden'); }
-    const m = meta[0].data, D = { generatedAt:m.generatedAt, brands:m.brands, snapshots:m.snapshots||{raw:0}, stats:m.stats||{}, calib:m.calib||{days:0},
+    const m = meta[0].data, D = { generatedAt:m.generatedAt, brands:m.brands, snapshots:m.snapshots||{raw:0}, stats:m.stats||{}, calib:m.calib||{days:0}, releases:m.releases||{}, buffers:m.buffers||{},
       archive: past.map(x=>x.day), dates: days.map(x=>x.day), days: Object.fromEntries(days.map(x=>[x.day, x.data])) };
     D.photos = {};
     for(const [nm,url] of Object.entries(m.xtkAvatars||{})) D.photos['xtk|'+nm] = url;      // 小泰空：系統本來就有的頭像
