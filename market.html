@@ -117,6 +117,7 @@
   .k-maybe{background:none;border:1px dashed #CFC6BF}
   .k-unk{background:repeating-linear-gradient(135deg,rgba(60,45,39,.05) 0 2px,transparent 2px 6px);border:0}
   .k-buf{background:rgba(120,100,90,.13);border-radius:0 0 3px 3px}
+  .k-blk{background:#F0EBE7;border:1px solid #E3DAD3}
   .bk.sel{outline:2px solid var(--badge);outline-offset:1px;z-index:3}
   .bk .bl{writing-mode:vertical-rl;font-weight:600;line-height:1;letter-spacing:.06em;color:#3a2f29;white-space:nowrap;overflow:hidden;max-height:calc(100% - 3px);margin-top:1px;border-radius:2px}
   .bk .bl s{text-decoration:none;font-weight:400;font-family:var(--mono);opacity:.75;margin-top:3px;letter-spacing:0}
@@ -452,6 +453,10 @@
   #pop .ph .pav{box-shadow:0 0 0 1px var(--kbr)} .br .bn .pav{box-shadow:0 0 0 1px var(--kbr);align-self:center}
   .br .bn{align-items:center}
   .vnm > .pav{box-shadow:0 0 0 1px rgba(255,255,255,.8);margin-top:1px}
+  .rl{margin-left:auto;flex:none;font:700 9px/14px Manrope,'Noto Sans TC';font-style:normal;color:#2a7d4f;background:#E3F1E7;border-radius:999px;padding:0 6px}
+  .rt th.so{cursor:pointer;white-space:nowrap} .rt th.so i{font-style:normal;font-size:8px;margin-left:3px;color:#C9B9AE} .rt th.so.on{color:var(--kt)} .rt th.so.on i{color:var(--brand,#AE6C56)}
+  .rt .nm .pav{vertical-align:middle;margin-right:5px;box-shadow:0 0 0 1px var(--kbr)} .rt .nm .dot{vertical-align:middle}
+  .rt .nm{min-width:150px}
   body.embedded .hdr{display:none} body.embedded .top{padding-top:8px}
 </style>
 </head>
@@ -516,14 +521,116 @@ async function rest(path, retry=true){
 const _tk = () => { const d=new Date(Date.now()+8*3600e3); return d.toISOString().slice(0,10); };
 function _msg(html){ const g=document.getElementById('grid'); if(g) g.innerHTML = `<div class="msg" style="padding:70px 20px;font-size:14px;line-height:1.9">${html}</div>`; }
 
+async function fnCall(path, retry=true){
+  const token = await getToken(); if(!token) throw Object.assign(new Error('noauth'),{noauth:true});
+  const r = await fetch(`${SB_URL}/functions/v1/${path}`, { headers:{ apikey:SB_KEY, Authorization:`Bearer ${token}` } });
+  if(r.status===401 && retry){ _forceTok=true; return fnCall(path,false); }
+  if(!r.ok) throw new Error('fn '+r.status);
+  return r.json(); }
+
+// ════ 小泰空：前端直接顯示系統裡的真實資料（預約、班表、結帳、薪資）；推估版只留在說明書當校正對照 ════
+const XPRICE = {120:1900, 90:1700, 60:1200};      // 還沒結帳的預約先以定價計
+const XPAY   = {120:1000, 90:850,  60:600};       // 小泰空的給薪結構（每筆底薪，未含獎金）；結帳後改用實際薪資
+const XBUF = 15;
+const XTEACH = {};     // staff_id → {name, branch}
+const XSHIFT = {};     // 'YYYY-MM-DD' → {staff_id: [from, to]}
+const XREC = {};       // 'YYYY-MM-DD' → [{store, nm, start(min), dur, price, pay}]
+const XREAL = {};      // 'YYYY-MM-DD' → {agg, staffRows, hours, rows?}
+const XTL = {};        // 'YYYY-MM-DD' → timeline 回應（預約行事曆）
+const _isoMin = (iso, date) => Math.round((Date.parse(iso) - Date.parse(date+'T00:00:00+08:00'))/60000);
+const _hours = () => ({b:Array(17).fill(0), o:Array(17).fill(0)});
+const _addH = (arr, s, e) => { for(let i=0;i<17;i++){ const a=(9+i)*60; arr[i] += Math.max(0, Math.min(e,a+60) - Math.max(s,a)); } };
+async function loadShifts(from, to){
+  const ts = await rest('teachers?select=staff_id,name,branch');
+  ts.forEach(t => { XTEACH[t.staff_id] = {name:t.name, branch:t.branch}; });
+  for(let off=0; off<20000; off+=1000){
+    const rows = await rest(`teacher_shift?select=staff_id,work_date,from_min,to_min&work_date=gte.${from}&work_date=lte.${to}&order=work_date.asc,staff_id.asc&limit=1000&offset=${off}`);
+    for(const r of rows){ if(r.to_min > 0) (XSHIFT[r.work_date] || (XSHIFT[r.work_date] = {}))[r.staff_id] = [r.from_min, r.to_min]; }
+    if(rows.length < 1000) break; }
+}
+// 已經過去的日子：用結帳紀錄＋班表（不必再去查行事曆）
+function realFromRecords(date){
+  const sh = XSHIFT[date] || {}, recs = XREC[date] || [], per = {}, H = _hours();
+  for(const [sid, [f, t]] of Object.entries(sh)){ const T = XTEACH[sid]; if(!T) continue;
+    per[T.branch+'|'+T.name.split(' ')[0]] = {branch:T.branch, name:T.name, open:Math.max(0, t-XBUF-f), booked:0, cnt:0, rev:0, pay:0}; _addH(H.o, f, t-XBUF); }
+  for(const r of recs){ const k = r.store+'|'+r.nm; const p = per[k] || (per[k] = {branch:r.store, name:r.nm, open:0, booked:0, cnt:0, rev:0, pay:0});
+    p.booked += r.dur; p.cnt++; p.rev += r.price; p.pay += r.pay; if(r.start !== null) _addH(H.b, r.start, r.start + r.dur); }
+  return _pack(Object.values(per), H, null);
+}
+// 今天與之後：用預約行事曆（跟時間軸分頁同一個來源）
+function realFromTimeline(date, j, today){
+  const BUF = j.buffer || XBUF, list = [], rows = [], H = _hours();
+  for(const t of (j.teachers || [])){
+    const bk = (t.events || []).filter(e => e.kind === 'booking' && !e.allDay), ot = (t.events || []).filter(e => e.kind === 'block' && !e.allDay);
+    if(!t.shift && !bk.length) continue;
+    const from = t.shift ? t.shift.fromMin : Math.min(...bk.map(e => _isoMin(e.start, date)));
+    const to = t.shift ? t.shift.toMin - BUF : Math.max(...bk.map(e => _isoMin(e.end, date)));
+    const nm = String(t.name).split(' ')[0], a = XACT[`${date}|${t.branch}|${nm}`], settled = date < today && a;
+    const blocks = []; let booked = 0, rev = 0, pay = 0;
+    for(const e of bk){ const s = _isoMin(e.start, date), dur = e.duration || (_isoMin(e.end, date) - s);
+      const price = XPRICE[dur] || Math.round(dur/60*950), py = XPAY[dur] || Math.round(dur/60*500);
+      blocks.push({s, e:s+dur, k:'booked', svc:[dur], rev:price, revWhy:'小泰空的真實預約；金額在結帳前先以定價計', real:1});      // 不帶顧客姓名、編號
+      blocks.push({s:s+dur, e:s+dur+BUF, k:'buf'});
+      booked += dur; rev += price; pay += py; _addH(H.b, s, s+dur); }
+    for(const e of ot) blocks.push({s:_isoMin(e.start, date), e:_isoMin(e.end, date), k:'blk'});
+    blocks.sort((x,y) => x.s - y.s);
+    if(t.shift) _addH(H.o, from, to);
+    const open = Math.max(0, to - from);
+    const p = {branch:t.branch, name:t.name, open, booked, cnt:bk.length, rev: settled ? a.rev : rev, pay: settled ? a.pay : pay};
+    list.push(p);
+    rows.push({brand:'xtk', branch:t.branch, tid:t.staffId, name:t.name, win:[from, to], winBasis:'內部班表', typ:null, free:[], blocks, real:true,
+      bookedMin:booked, freeMin:Math.max(0, open - booked - bk.length*BUF), cnt:bk.length, revEst:p.rev, payEst:p.pay, payReal:true, act:a || undefined, nObs:null});
+  }
+  return _pack(list, H, rows);
+}
+function _pack(list, H, rows){
+  const agg = {staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, real:true}, staffRows = [];
+  for(const p of list){ if(p.open > 0) agg.staff++; agg.open += p.open; agg.booked += p.booked; agg.cnt += p.cnt; agg.rev += p.rev; agg.pay += p.pay;
+    staffRows.push(['xtk', p.branch, p.name, p.open, p.booked, p.cnt, p.rev, p.pay]); }
+  agg.sure = agg.booked;
+  return {agg, staffRows, hours:H, rows};
+}
+// 把真實值寫進那一天的累計（推估值另存 xtkEst，只給說明書的校正對照用）
+function applyReal(D, date){
+  const R = XREAL[date]; if(!R) return;
+  const s = D.stats[date] || (D.stats[date] = {brands:{}, staff:[], hours:{}, lead:{}});
+  s.brands = s.brands || {}; s.staff = s.staff || []; s.hours = s.hours || {};
+  if(!s.xtkEst) s.xtkEst = s.brands.xtk ? Object.assign({}, s.brands.xtk) : null;
+  s.brands.xtk = R.agg;
+  s.staff = s.staff.filter(r => r[0] !== 'xtk').concat(R.staffRows);
+  s.hours.xtk = R.hours;
+  const day = D.days[date];
+  if(day && R.rows){ if(!day.xtkEst) day.xtkEst = day.rows.filter(r => r.brand === 'xtk'); day.rows = day.rows.filter(r => r.brand !== 'xtk').concat(R.rows); }
+}
+async function loadTimelineDay(D, date, today){
+  if(!XTL[date]) XTL[date] = await fnCall(`timeline?date=${date}`);
+  const R = realFromTimeline(date, XTL[date], today);
+  if(date < today && XREAL[date]){ XREAL[date].rows = R.rows; }      // 過去日：數字維持用結帳紀錄，行事曆只拿來畫預約條
+  else XREAL[date] = R;
+  applyReal(D, date);
+}
+// 畫面需要某些日子時，背景把小泰空的真實預約補齊再重畫（每個日子只查一次）
+const _want = new Set();
+function installEnsure(D){
+  window.__ensureReal = (R, cur, view, redraw) => {
+    const today = _tk();
+    const need = (view === 'day' ? [cur] : R.filter(d => d >= today && D.dates.includes(d))).filter(d => !_want.has(d) && !(XREAL[d] && XREAL[d].rows) && (D.days[d] || view !== 'day'));
+    if(!need.length) return;
+    need.forEach(d => _want.add(d));
+    (async () => { for(let i=0; i<need.length; i+=3) await Promise.all(need.slice(i, i+3).map(d => loadTimelineDay(D, d, today).catch(e => console.warn('小泰空預約讀取失敗', d, e)))); redraw(); })();
+  };
+}
+
 // 小泰空真實結帳：只取加總需要的欄位（不含顧客編號、姓名、備註）
 const XACT = {};       // 'YYYY-MM-DD|店|老師單字' → {n, mins, rev, pay}
 async function loadActual(from, to){
   for(let off=0; off<20000; off+=1000){
-    const rows = await rest(`records?select=date,store,staff_name_legacy,price,therapist_pay,duration,is_draft&date=gte.${from}&date=lte.${to}&order=date.asc,id.asc&limit=1000&offset=${off}`);
+    const rows = await rest(`records?select=date,store,staff_name_legacy,price,therapist_pay,duration,start_time,is_draft&date=gte.${from}&date=lte.${to}&order=date.asc,id.asc&limit=1000&offset=${off}`);
     for(const r of rows){ if(r.is_draft) continue;
       const k = `${r.date}|${r.store}|${r.staff_name_legacy||'?'}`, a = XACT[k] || (XACT[k] = {n:0, mins:0, rev:0, pay:0});
-      a.n++; a.mins += r.duration||0; a.rev += r.price||0; a.pay += r.therapist_pay||0; }
+      a.n++; a.mins += r.duration||0; a.rev += r.price||0; a.pay += r.therapist_pay||0;
+      const st = r.start_time ? (+r.start_time.slice(0,2))*60 + (+r.start_time.slice(3,5)) : null;
+      (XREC[r.date] || (XREC[r.date] = [])).push({store:r.store, nm:r.staff_name_legacy||'?', start:st, dur:r.duration||0, price:r.price||0, pay:r.therapist_pay||0}); }
     if(rows.length < 1000) break; }
 }
 function applyActualDay(date, day){        // 把真實值掛到那一天小泰空每位老師的列上
@@ -556,6 +663,14 @@ async function loadMarket(){
     const sd = Object.keys(D.stats).sort();
     try{ if(sd.length){ await loadActual(sd[0], today); D.calib = applyActualStats(D.stats, today); for(const [d,day] of Object.entries(D.days)) applyActualDay(d, day); D.liveActual = true; } }
     catch(e){ console.warn('小泰空真實結帳讀取失敗，先只顯示推估', e); }
+    // 小泰空改用真實資料：過去的日子用結帳紀錄＋班表；今天先查一次預約行事曆，其餘日子畫面需要時再查
+    try{ if(D.liveActual){
+        D.calibDays = sd.filter(d => d < today && D.stats[d] && D.stats[d].brands && D.stats[d].brands.xtk).map(d => { const x = D.stats[d].brands.xtk; return {d, est:{booked:x.booked||0, cnt:x.cnt||0, rev:x.rev||0}, act:{mins:x.actMin||0, n:x.actCnt||0, rev:x.actRev||0}}; });
+        await loadShifts(sd[0], today);
+        for(const d of sd){ if(d < today){ XREAL[d] = realFromRecords(d); applyReal(D, d); } }
+        await loadTimelineDay(D, today, today);
+        installEnsure(D); D.xtkReal = true; } }
+    catch(e){ console.warn('小泰空真實預約讀取失敗，這次先顯示推估', e); }
     if(!D.dates.length){ _msg('資料庫裡還沒有今天以後的資料。採集每小時更新一次，請稍後再試。'); throw new Error('empty'); }
     return D;
   }catch(e){
@@ -578,6 +693,7 @@ const KIND = {
   busy:{t:'推定被約', d:'落在當日班表／可約範圍內，但從第一次觀測起就不可約。多半是更早就被訂走；也可能是休息、內部占用或床位已滿。'},
   maybe:{t:'可能被約或未排班', d:'只落在這位老師「常態班表窗」內（由幾乎全空的遠日回推），當天從沒看過這段可約。無法分辨是早就約滿還是當天排短班。'},
   unk:{t:'已過時段、無觀測', d:'在班表內，但開始採集原始時段時這段已經過去（或已過預約截止），沒有任何觀測。'},
+  blk:{t:'占用', d:'老師在預約系統上的占用（休息、請假或內部安排），不是預約，不計入任何數字。'},
   buf:{t:'緩衝／未開放', d:'班表範圍內既不可約、也不是預約：預約前後的清潔緩衝，或老師沒有開放的空檔。'},
 };
 const REL = [
@@ -656,12 +772,12 @@ function step(n){
 
 // ── 累計：每個品牌在一段期間的上班人日、開放時數、被約時數、筆數、營收 ──
 function brandAgg(dates){
-  const out = DATA.brands.map(b => ({b, staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, act:0, actPay:0, hasAct:false}));
+  const out = DATA.brands.map(b => ({b, staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, act:0, actPay:0, hasAct:false, real:false}));
   const ix = Object.fromEntries(out.map(o=>[o.b.id,o]));
   for(const d of dates){ const s=STATS[d]; if(!s||!s.brands) continue;
     for(const [id,x] of Object.entries(s.brands)){ const o=ix[id]; if(!o) continue;
       o.staff+=x.staff||0; o.open+=x.open||0; o.booked+=x.booked||0; o.cnt+=x.cnt||0; o.rev+=x.rev||0;
-      o.pay += x.pay!==undefined ? x.pay : Math.round((x.rev||0)*0.55); o.sure += x.sure||0; if(x.actPay!==undefined) o.actPay+=x.actPay;
+      o.pay += x.pay!==undefined ? x.pay : Math.round((x.rev||0)*0.55); o.sure += x.sure||0; if(x.real) o.real = true; if(x.actPay!==undefined) o.actPay+=x.actPay;
       if(x.actRev!==undefined){ o.act+=x.actRev; o.hasAct=true; } } }
   for(const o of out) o.util = o.open ? o.booked/o.open : null;
   return out;
@@ -733,7 +849,7 @@ function summary(dates){
   if(brandF!=='all'){      // 只看一個品牌時：摘要列換成這個品牌的完整數字
     const p = per.find(x=>x.b.id===brandF);
     if(p){ l1 = `<b>${esc(p.b.name)}</b><span>只看這個品牌 · 再點一次卡片取消</span>`;
-      l2 = `${p.staff} ${dates.length>1?'人日':'人'}上班 · 開放 ${hrs(p.open)}h${INFER[p.b.id]?'（推定）':''} · 被約 ${hrs(p.booked)}h · ${p.cnt} 筆 · 推估 ${money(p.rev)}${p.hasAct?' · 真實結帳 '+money(p.act):''}`; } }
+      l2 = `${p.staff} ${dates.length>1?'人日':'人'}上班 · 開放 ${hrs(p.open)}h${INFER[p.b.id]?'（推定）':''} · 被約 ${hrs(p.booked)}h · ${p.cnt} 筆 · ${p.real?'營收':'推估'} ${money(p.rev)}${p.hasAct&&!p.real?' · 真實結帳 '+money(p.act):''}`; } }
   const totStaff = per.reduce((a,p)=>a+p.staff,0);
   const lead = `${rows.length} 品牌 · ${totStaff} ${dates.length>1?'人日':'位老師'}上班 · ${dates.length>1 ? dates[0].slice(5).replace('-','/')+'–'+dates[dates.length-1].slice(5).replace('-','/') : dates[0].slice(5).replace('-','/')+'（'+WD[dow(dates[0])]+'）'}`;
   let h = `<div class="rkh"><div><h2>市場排行</h2><p class="lead">${lead}</p></div><span class="ft">＊沒有公開班表，開放時數為推定${baseLab?'　增減'+baseLab:''}</span></div>`
@@ -758,12 +874,12 @@ function summary(dates){
     } else {
       main = `${H.f(r.v)}<small>${H.u}</small>`;
       tag = r.d===null || Math.abs(r.d) < (H.ratio?0.005:0.05) ? '' : `<em class="dl ${r.d>0?'up':'dn'}">${r.d>0?'▲':'▼'}${H.ratio ? Math.abs(Math.round(r.d*100))+'點' : (r.pv ? Math.abs(Math.round(r.d/r.pv*100))+'%' : '新')}</em>`;
-      grid = Object.entries(HM).filter(([k])=>k!==mk).map(([k,m])=>{ const v=k==='util'?p.util:p[k]; return kv(m.s, v===null||v===undefined?'—':m.f(v)+m.u); }).join('');
-      if(mk==='rev') grid = kv('推估老師收入', num(p.pay)+'元') + (p.hasAct ? kv('真實營收', num(p.act)+'元') + kv('真實老師薪資', num(p.actPay)+'元') : '') + grid;
+      grid = Object.entries(HM).filter(([k])=>k!==mk).map(([k,m])=>{ const v=k==='util'?p.util:p[k]; return kv(k==='rev'&&p.real?'營收':m.s, v===null||v===undefined?'—':m.f(v)+m.u); }).join('');
+      if(mk==='rev') grid = kv(p.real?'老師收入':'推估老師收入', num(p.pay)+'元') + (p.hasAct && !p.real ? kv('真實營收', num(p.act)+'元') + kv('真實老師薪資', num(p.actPay)+'元') : '') + grid;
       if(mk==='util'){ if(f.full) tag = `<em class="dl hot">滿班 ${f.full} 人</em>`; if(f.top) grid = kv('最滿的老師', esc(f.top.name)+' '+Math.round(f.top.u*100)+'%') + grid; }
     }
     h += `<button class="tl${b.id==='xtk'?' me':''}${brandF===b.id?' on':''}${brandF!=='all'&&brandF!==b.id?' dim':''}" data-b="${b.id}" style="--bc:${b.color}">`
-      + `<span class="th"><i class="rkn${i===0?' g':''}">${i+1}</i><i class="dt"></i><b>${esc(b.name)}${INFER[b.id]?'<sup>＊</sup>':''}</b></span>`
+      + `<span class="th"><i class="rkn${i===0?' g':''}">${i+1}</i><i class="dt"></i><b>${esc(b.name)}${INFER[b.id]?'<sup>＊</sup>':''}</b>${p.real?'<i class="rl">真實</i>':''}</span>`
       + `<span class="tv">${main}${tag}${sp}</span><span class="tg">${grid}</span>`
       + `<span class="tu"><i style="width:${p.util?Math.min(100,Math.round(p.util*100)):0}%"></i></span></button>`; });
   el.innerHTML = h + `</div></div>`;
@@ -795,11 +911,11 @@ function openManual(){
       direct:'每位師傅的班表起訖、可約起點、優惠規則（自動抓）', infer:'被約的時段（班表內不可約的部分）',
       price:'你提供的預約頁截圖（60／90／120 分＝1,100／1,500／1,900元）；120 分以上在指定時刻開始折 100',
       acc:['高（±1 人）','±5%','±20%','±25%','±25%'], weak:'約滿的師傅會從清單上消失，要靠更早的快照記住他的班表；30 分鐘一格比較粗；腳底按摩 50 分會被當成 60 分。', bias:'被約時數可能略偏高'},
-    {id:'xtk', star:'★★★★☆', sys:'客立樂 Pro（自家）', how:'自家公開的空位查詢，15 分鐘一格；上班區間用內部班表',
+    {id:'xtk', star:'★★★★★', sys:'客立樂 Pro（自家）', how:'自家公開的空位查詢，15 分鐘一格；上班區間用內部班表',
       far:'到當月月底（每月 25 日放下個月）',
-      direct:'內部班表、床位數（每店 5）、真實結帳與老師薪資（另外顯示）', infer:'被約的時段——刻意用跟競品同一套方法推，當作對照組',
-      price:'推估用 120／90／60 分＝1,900／1,700／1,200元；真實值來自結帳紀錄',
-      acc:['準確','±5%','待校正','待校正','真實值準確；推估待校正'], weak:'班表內所有不可約的時間都算被約，休息、內部占用也會被算進去。', bias:'推估版偏高，尤其是還沒發生的日子'},
+      direct:'內部班表、真實預約、真實結帳與老師薪資、床位數（每店 5）', infer:'沒有。另外保留一份用競品同一套方法算的推估版，只放在下面「校正狀態」當對照',
+      price:'結帳紀錄的實收金額。還沒結帳的預約先以 120／90／60 分＝1,900／1,700／1,200元計',
+      acc:['真實','真實','真實','真實','真實（結帳後）'], weak:'這一欄不是推估：預約來自系統的預約行事曆，營收與老師薪資來自結帳紀錄。還沒結帳的預約先用定價和底薪表計。', bias:'無（真實資料）。被約時數是實際服務分鐘，不含緩衝，會比競品的算法略低'},
     {id:'soulbody', star:'★★★☆☆', sys:'客立樂 Qlieer', how:'每位師傅 60 分課程的可約起點，15 分鐘一格',
       far:'固定看得到未來 51 天，每天往後滾一天',
       direct:'每位師傅的可約起點、每位師傅自己的課程價目', infer:'班表（沒有公開）、被約的時段',
@@ -817,8 +933,20 @@ function openManual(){
       acc:['偏低','偏低，起訖最多差 1 小時','±30–40%','±35%','±40%'], weak:'取樣最粗；「預約歸到哪一家店」是用整店空檔推的，目前只有少數例子支持；延吉店床位還沒有數據。', bias:'短預約可能漏掉'},
   ];
   // 預測誤差常用的四級分法（文獻上常引用為 Lewis 1982）：≤10% 高度準確、10–20% 良好、20–50% 合理、>50% 不準確
-  const grade = a => { const m = String(a).match(/±(\d+)(?:–(\d+))?%/); if(!m) return '<span class="g0">待校正</span>';
+  const grade = a => { if(/真實/.test(String(a))) return '<span class="g1">真實資料</span>'; const m = String(a).match(/±(\d+)(?:–(\d+))?%/); if(!m) return '<span class="g0">待校正</span>';
     const v = +(m[2]||m[1]); return v<=10 ? '<span class="g1">高度準確</span>' : v<=20 ? '<span class="g2">良好</span>' : v<=50 ? '<span class="g3">合理</span>' : '<span class="g4">不準確</span>'; };
+  const BUFS = DATA.buffers || {};
+  // 老師層級：每位至少 10 筆才判讀；列出已能判讀的，並指出有沒有人跟別人不一樣
+  const tBuf = e => { const ts = (e.teachers||[]); if(e.status==='known') return '已約時段是真實起訖，不受影響';
+    const ok = ts.filter(t=>t.status==='ok'), top = ts.slice(0,3).map(t=>`${esc(shortName(t.name))} ${t.n} 筆`).join('、');
+    if(!ts.length) return '還沒有樣本';
+    if(!ok.length) return `還看不出來（每位要 10 筆；目前最多的：${top}）`;
+    return (e.varies ? '<b>老師之間不一樣</b>：' : '目前一致：') + ok.map(t=>`${esc(shortName(t.name))} ${t.est} 分`).join('、'); };
+  const bufTxt = id => { const e = BUFS[id]; if(!e) return '—';
+    if(e.status==='known') return '前後各 15 分（預約頁的設定值，已知）';
+    if(id==='xtk' && DATA.xtkReal) return '每筆後 15 分（系統設定，已知）';
+    if(e.est===null || e.est===undefined) return '還沒有可判讀的樣本';
+    return e.status==='ok' ? `前後合計約 ${e.est} 分（已推定，${e.n} 筆樣本）` : `觀察中：目前看起來約 ${e.est} 分（${e.n}／30 筆）`; };
   const beds = id => { const b = BR[id]; const xs = (b.branches||[]).filter(x=>x.beds).map(x=>`${esc(x.name)} ${x.beds.basis.startsWith('下限')?'≥':''}${x.beds.n}`); 
     if(id==='senspa' && b.storeBeds) for(const [k,v] of Object.entries(b.storeBeds)) xs.push(`${esc(k)} ≥${v.n}`);
     return xs.length ? xs.join('、') : '還沒有數據'; };
@@ -829,8 +957,8 @@ function openManual(){
     ['開放預約時數','每位老師開放預約區間的長度，全部加總。',
       '有班表：班表的起訖。沒有班表（標「推定」）：看過可約的最早起點到最晚結束。',
       '有班表：約 ±5%。沒有班表：<b>偏低 15–25%</b>。小泰空實測，班表時數有 15% 落在「看得到可約」的範圍之外。'],
-    ['被約時數','三種預約條的時間加總：<b>已約</b>（植男直接給）、<b>被約走</b>（先前看到可約、後來消失）、<b>推定</b>（在開放區間內，但從第一次看到就不可約）。',
-      '每小時比對一次各家公開的可約時段。區塊含店家前後緩衝，所以比實際服務時間略長。',
+    ['被約時數','三種預約條換算成<b>服務時數</b>後加總：<b>已約</b>（植男直接給）、<b>被約走</b>（先前看到可約、後來消失）、<b>推定</b>（在開放區間內，但從第一次看到就不可約）。',
+      '每小時比對一次各家公開的可約時段。看到的不可約區塊含店家前後緩衝，所以會先扣掉緩衝、對到該店有賣的時長（120／90／60 分），六家才是同一個基準。各家緩衝多長見下面「緩衝結構觀察」。',
       '已約：±5%。被約走：±10–15%。推定：<b>可能偏高</b>，請假、休息、床位已滿也會被算進去。整體看各品牌表格。'],
     ['預約筆數','植男是訂單數。其他品牌是把每個被約區塊依時長拆開：先塞 120 分，再 90、60 分，每筆另扣店家緩衝。',
       '被約時數＋各家的服務時長選項。',
@@ -838,7 +966,7 @@ function openManual(){
     ['推估營收','每一筆預約 × 該時長的定價，加上公開的常規優惠。',
       '植男：服務類別×時長，新人優惠用優惠價。御泉：時長定價，120 分以上且在優惠時刻開始折 100。禪風：官網價目。S&B：該師傅自己的課程價。永和32：依老師能做的方案取白金會員價，兩種都能做的取平均。',
       '＝筆數誤差＋價格誤差。<b>不含</b>加購、指定費、套券、會員折抵、現場折扣，所以是「定價營收」。植男 ±10%，御泉 ±25%，禪風、S&B ±35–40%，永和32 ±40%。'],
-    ['推估老師收入','推估營收 × 55%。',
+    ['老師收入','競品：推估營收 × 55%。小泰空：真實薪資——已結帳的用結帳紀錄裡的實際薪資（含獎金）；還沒結帳的預約用小泰空的底薪表（120／90／60 分＝1,000／850／600元，未含獎金）。',
       '55% 來自小泰空自己的真實數字：近 60 天老師薪資佔實收 52–56%。競品的實際抽成沒有公開資料。',
       '營收的誤差之外，再加上抽成比例的不確定（各家可能在 45–65% 之間）。<b>只適合比高低，不適合當成實際薪資</b>。小泰空老師另外顯示真實薪資。'],
     ['時間利用率','被約時數 ÷ 開放預約時數。',
@@ -878,6 +1006,8 @@ function openManual(){
     ['熱門時段有代表性', Math.min(1, Math.min(...wdCnt)/CYC), `每個星期幾最少 ${Math.min(...wdCnt)} 天／需要 ${CYC} 天`, '每個星期幾都要有足夠的已發生日子，圖上的尖峰才算數', '估週期型態需要 2–3 個完整週期（SAS 預測文件建議至少 2 個；實務常用 2–3 個）'],
     ['預約提前量樣本', Math.min(1, Math.min(...leadN)/LEAD_N), `最少的品牌 ${Math.min(...leadN)} 筆／每家需要 ${LEAD_N} 筆`, '目前六家合計 '+leadN.reduce((a,b)=>a+b,0)+' 筆', '統計抽樣公式：95% 信心水準、各段佔比誤差 ±10 個百分點，需要 97 筆'],
     ['床位數定案', bedAll ? bedOk/bedAll : 0, `${bedOk}／${bedAll} 個據點已確定`, '其餘只有下限，要等生意滿到上限、或累積夠多天沒再被超過', '自訂。沒有公認基準'],
+    (() => { const ids = ['yuquan','soulbody','hotcake','senspa'], ok = ids.filter(i => (BUFS[i]||{}).status==='ok').length, least = Math.min(...ids.map(i => (BUFS[i]||{}).n||0));
+      return ['緩衝結構定案', ids.reduce((a,i)=>a+Math.min(1,((BUFS[i]||{}).n||0)/30),0)/ids.length, `${ok}／4 家已推定（樣本最少的 ${least}／30 筆）`, '御泉、S&B、永和32、禪風各自的預約前後緩衝；定案後被約時數才是扣掉緩衝的公平值', '每家 30 筆單獨的預約可供判讀（統計上常用的小樣本下限，經驗法則）']; })(),
     ['推估對真實的校正', Math.min(1, (cal.days||0)/CAL_D), `${cal.days||0} 個完整日／需要 ${CAL_D} 個`, '拿小泰空的推估對真實結帳，每天自動累積（真實結帳在開頁面時即時讀取）', '2 個完整的週一至週日，平日假日都涵蓋到兩次'],
   ];
   const overall = G.reduce((a,g)=>a+g[1],0)/G.length;
@@ -903,6 +1033,7 @@ function openManual(){
           + sec('五個主要數字的準確度（我的估計）')
           + ['上班人數','開放預約時數','被約時數','預約筆數','推估營收'].map((n,k)=>row(n, q=>q.acc[k], 'acc')).join('')
           + row('被約時數的等級', q=>grade(q.acc[2]), 'grd') + row('推估營收的等級', q=>grade(q.acc[4]), 'grd')
+          + row('預約前後的緩衝', q=>bufTxt(q.id))
           + row('偏差方向', q=>q.bias)
           + sec('目前狀況（依你現在檢視的日期）')
           + row('上班人數', q=>(P(q.id).staff||0)+' 人', 'num') + row('被約時數', q=>hrs(P(q.id).booked||0)+' 小時', 'num')
@@ -919,6 +1050,9 @@ function openManual(){
     + `<tr><td>沒有字的淡色塊</td><td>已經過去、來不及觀測，或只落在常態班表內、無法分辨是約滿還是沒排班。<b>不計入任何數字</b>。</td><td>—</td></tr></table>`
     + `<h3>每個數字的來源與準確度</h3><table class="mt"><tr><th style="width:86px">數字</th><th>怎麼算</th><th>來源與基準</th><th>準確度（我的估計）</th></tr>`
     + N.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('') + `</table>`
+    + `<h3>緩衝結構觀察</h3><p>兩筆預約之間會留清潔或休息的緩衝，這段時間在可約時段上也是「不可約」。如果不扣掉，緩衝長的被約時數就會被高估。<b>緩衝不一定是全店統一的，也可能跟老師個人的習慣有關</b>，所以品牌和老師兩層都觀察；換算時優先用那位老師自己的緩衝，樣本不夠才用品牌的。做法是長期收集「前後都還有空檔的單獨不可約區塊」（最可能是單獨一筆預約），用區塊長度減掉該店最接近的服務時長，看多出來的時間最常是多少。</p><table class="mt"><tr><th style="width:74px">品牌</th><th>目前判斷</th><th>樣本</th><th>吻合度</th><th>多出來的時間分布（分鐘：筆數）</th><th>老師之間</th></tr>`
+    + DATA.brands.map(b => { const e = BUFS[b.id] || {}; return `<tr><td class="bn">${dot(b.id)}</td><td>${bufTxt(b.id)}</td><td>${e.n===null||e.n===undefined ? '—' : e.n+' 筆'+(e.nGone?'（其中實際看到被訂走 '+e.nGone+'）':'')}</td><td>${e.match===null||e.match===undefined ? '—' : Math.round(e.match*100)+'%'}</td><td>${(e.hist||[]).map(([m,n])=>`${m}：${n}`).join('　') || '—'}</td><td>${tBuf(e)}</td></tr>`; }).join('')
+    + `</table><p class="fn">品牌要滿 30 筆、單一老師要滿 10 筆，而且六成以上落在同一個值，才會採用推定的緩衝來換算；在那之前先用預設值（御泉、S&B、永和32 前後合計 30 分，禪風 0 分）。量測精度受各店時段格距限制：15 分一格的店量得到 15 分，30 分一格的店只量得到 30 分。小泰空自己的資料用這個方法算出 30 分，跟實際的前後各 15 分一致，表示方法可用。</p>`
     + `<h3>門檻與等級用的是什麼基準</h3><ul><li><b>準確度等級</b>：採用預測領域常用的四級分法——誤差 10% 以內「高度準確」、10–20%「良好」、20–50%「合理」、超過 50%「不準確」。這組分級在文獻中普遍被引用為 Lewis（1982）；也有學者提醒它不是絕對標準，最好另外跟簡單的基準做比較。這裡拿來當共同語言，不是保證。</li><li><b>樣本數</b>：估一個比例，在 95% 信心水準、誤差 ±10 個百分點下需要 97 筆（n = 1.96² × 0.25 ÷ 0.1²）。預約提前量每家要 97 筆，各段的佔比才站得住。</li><li><b>週期型態</b>：要估「星期幾」這種週期，預測實務建議至少 2 個、常用 2–3 個完整週期，而且資料雜訊越大需要越多。所以熱門時段每個星期幾要 3 天，整體採集抓 4 週。</li><li><b>沒有公認基準的</b>：確定被約比例 70%、床位數定案的條件。這兩項是這套方法特有的，門檻是我訂的。</li></ul>`
     + `<h3>這些準確度是怎麼估出來的</h3><ul><li><b>有實測依據的</b>：拿小泰空做過一次對照，只用公開資料推理、再跟內部班表比（13 天、126 個上班人日）。結果：開始時間吻合 86%、結束時間吻合 72%、8% 的上班人日完全看不到、班表時數有 15% 落在可約範圍之外。</li><li><b>沒有實測、是我依資料結構判斷的</b>：上面表格裡各品牌的 ± 百分比。依據是格距粗細（15／30／60 分）、有沒有班表、有沒有直接給已約。請當成合理範圍，不是量測結果。</li></ul>`
     + `<h3>校正狀態</h3>` + (cal.days
@@ -942,6 +1076,7 @@ function render(scrollNow){
   document.getElementById('next').disabled = view==='day' && ALL.indexOf(cur)===ALL.length-1;
   pick.value = cur;
   if(sel===null) hidePop();
+  if(window.__ensureReal) window.__ensureReal(R, cur, view, () => render());
   summary(R);
   document.getElementById('board').classList.toggle('daycard', view==='day');
   if(view==='day'){
@@ -1045,6 +1180,11 @@ const METRIC = {
   open:{t:'開放預約時數', u:'小時', f:hrs},
   staff:{t:'上班人數', u:'人', f:v=>v},
 };
+// 明細表的排序：點表頭切換（同一欄再點一次反向）；null＝跟著上面選的指標
+let sortB = null, sortT = null;
+const sval = (tot, key, name) => key==='name' ? name : key==='util' ? (tot.open ? tot.booked/tot.open : -1) : (tot[key]||0);
+const sorter = (st, defKey) => { const key = st ? st.key : defKey, dir = st ? st.dir : -1; return (a, c) => { const x = sval(a.tot, key, a.sn), y = sval(c.tot, key, c.sn); return (typeof x === 'string' ? x.localeCompare(y, 'zh-Hant') : x - y) * dir || (c.tot.booked - a.tot.booked); }; };
+const sth = (tbl, key, label, st, defKey, cls='t') => { const on = st ? st.key===key : defKey===key, dir = st ? st.dir : -1; return `<th class="${cls} so${on?' on':''}" data-tb="${tbl}" data-s="${key}">${label}<i>${on ? (dir<0?'▼':'▲') : '↕'}</i></th>`; };
 const mval = (x, m) => m==='util' ? (x.open ? x.booked/x.open : null) : (x[m]||0);
 function renderRange(R){
   const board = document.getElementById('board'), grid = document.getElementById('grid');
@@ -1053,7 +1193,7 @@ function renderRange(R){
   const today = todayKey(), M = METRIC[metric] || METRIC.booked;
   const have = R.filter(d => STATS[d] && STATS[d].brands);
   const brands = DATA.brands.filter(b => brandF==='all' || brandF===b.id);
-  const cwPx = Math.max(view==='week'?(metric==='rev'||metric==='pay'?72:52):24, Math.floor((board.clientWidth - 20 - 124 - (view==='week'?470:330)) / R.length));
+  const cwPx = Math.max(view==='week'?(metric==='rev'||metric==='pay'?72:52):24, Math.floor((board.clientWidth - 20 - 156 - (view==='week'?470:330)) / R.length));
   const cls = d => (d===today?' tdy':'') + (d>today?' fut':'') + ((dow(d)===0||dow(d)===6)?' wkd':'');
   const headDays = R.map(d => `<th class="dy${cls(d)}" data-d="${d}">${view==='week'?WD[dow(d)]:''}<b>${+d.slice(8)}</b></th>`).join('');
   const cell = (v, max, color, d, ratio) => {
@@ -1071,11 +1211,12 @@ function renderRange(R){
     const tot = {staff:0,open:0,booked:0,cnt:0,rev:0,pay:0}; per.forEach(x=>{ if(x) for(const k in tot) tot[k]+=x[k]||0; });
     return {b, per, tot}; });
   const bmax = Math.max(1, ...brow.flatMap(r=>r.per.map(x=>x&&!M.ratio?mval(x,metric):0)));
-  const order = [...brow].sort((a,c)=>(mval(c.tot,metric)||0)-(mval(a.tot,metric)||0));
+  brow.forEach(r => { r.sn = r.b.name; });
+  const order = [...brow].sort(sorter(sortB, metric));
   const gt = {staff:0,open:0,booked:0,cnt:0,rev:0,pay:0}; brow.forEach(r=>{ for(const k in gt) gt[k]+=r.tot[k]; });
-  const tcols = `<th class="t">被約時數</th><th class="t">筆數</th><th class="t">推估營收</th><th class="t">利用率</th>` + (view==='week' ? `<th class="t">開放時數</th>` : '');
+  const tcols = sth('b','booked','被約時數',sortB,metric) + sth('b','cnt','筆數',sortB,metric) + sth('b','rev','推估營收',sortB,metric) + sth('b','util','利用率',sortB,metric) + (view==='week' ? sth('b','open','開放時數',sortB,metric) : '');
   const trow = (t, main) => `<td class="t${metric==='booked'?' main':''}">${hrs(t.booked)}</td><td class="t${metric==='cnt'?' main':''}">${t.cnt}</td><td class="t${metric==='rev'?' main':''}">${money(t.rev)}</td><td class="t${metric==='util'?' main':''}">${t.open?Math.round(t.booked/t.open*100)+'%':'—'}</td>` + (view==='week' ? `<td class="t${metric==='open'?' main':''}">${hrs(t.open)}</td>` : '');
-  h += `<h3>品牌互比 <small>${M.t}${M.u?'（'+M.u+'）':''}，依合計排序</small></h3><table class="rt"><thead><tr><th class="nm">品牌</th>${headDays}${tcols}</tr></thead><tbody>`;
+  h += `<h3>品牌互比 <small>每日格子是${M.t}${M.u?'（'+M.u+'）':''}；點右邊的表頭可以排序</small></h3><table class="rt"><thead><tr>${sth('b','name','品牌',sortB,metric,'nm')}${headDays}${tcols}</tr></thead><tbody>`;
   order.forEach((r,i) => { h += `<tr class="${r.b.id==='xtk'?'me':''}"><td class="nm" style="--bc:${r.b.color}"><span class="rkn">${i+1}</span><span class="np">${esc(r.b.name)}</span>${INFER[r.b.id]?'<i class="inf">推定</i>':''}</td>`
     + r.per.map((x,j)=>cell(x?mval(x,metric):null, bmax, r.b.color, R[j], M.ratio)).join('') + trow(r.tot) + `</tr>`; });
   if(brands.length>1){
@@ -1101,16 +1242,18 @@ function renderRange(R){
       t.tot.open+=a[3]; t.tot.booked+=a[4]; t.tot.cnt+=a[5]; t.tot.rev+=a[6]; t.tot.pay+=a[7]; if(a[3]>0) t.tot.staff++;
       if(a.length>8){ t.tot.actRev+=a[8]; t.tot.actPay+=a[9]; t.tot.hasAct=true; } } });
   const trs = Object.values(T).sort((a,c)=>(mval(c.tot,metric)||0)-(mval(a.tot,metric)||0) || c.tot.booked-a.tot.booked);
+  trs.forEach(t => { t.sn = t.brand + shortName(t.name); });
+  const trsT = [...trs].sort(sorter(sortT, metric));      // 明細表自己的排序；上面的排行圖固定照指標排
   const tmax = Math.max(1, ...trs.flatMap(t=>t.per.map(x=>x&&!M.ratio?mval(x,metric):0)));
-  h += `<h3>老師排行 <small>${trs.length} 位，依${M.t}合計排序；收入＝推估營收 × 55%（小泰空另列真實薪資）</small></h3><table class="rt"><thead><tr><th class="nm">老師</th>${headDays}`
-    + `<th class="t">上班天</th><th class="t">被約時數</th><th class="t">筆數</th><th class="t">推估營收</th><th class="t">推估收入</th><th class="t">利用率</th>${view==='week'?'<th class="t">真實營收／薪資</th>':''}</tr></thead><tbody>`;
-  trs.forEach((t,i) => { const b=BR[t.brand];
-    h += `<tr class="${t.brand==='xtk'?'me':''}"><td class="nm" data-ti="${TIPS.push(`<b>${esc(t.name)}</b><div class="tr"><i style="background:${b.color}"></i><span>${esc(b.name)}</span><em>${esc([...t.brs].join('、'))}</em></div>` + (t.brs.size>1 ? `<div class="tr"><span>跑點</span><em>${t.brs.size} 個據點</em></div>` : ''))-1}"><span class="rkn">${i+1}</span><span class="dot" style="background:${b.color}"></span> ${esc(shortName(t.name))}<span class="bn">${esc(SHORT[t.brand])}${t.brs.size>1?'·跑點':''}</span></td>`
+  h += `<h3>老師明細 <small>${trs.length} 位；點右邊的表頭可以排序</small></h3><table class="rt"><thead><tr>${sth('t','name','老師',sortT,metric,'nm')}${headDays}`
+    + sth('t','staff','上班天',sortT,metric) + sth('t','booked','被約時數',sortT,metric) + sth('t','cnt','筆數',sortT,metric) + sth('t','rev','推估營收',sortT,metric) + sth('t','pay','老師收入',sortT,metric) + sth('t','util','利用率',sortT,metric) + `${view==='week'?'<th class="t">真實營收／薪資</th>':''}</tr></thead><tbody>`;
+  trsT.forEach((t,i) => { const b=BR[t.brand];
+    h += `<tr class="${t.brand==='xtk'?'me':''}"><td class="nm" data-ti="${TIPS.push(`<b>${esc(t.name)}</b><div class="tr"><i style="background:${b.color}"></i><span>${esc(b.name)}</span><em>${esc([...t.brs].join('、'))}</em></div>` + (t.brs.size>1 ? `<div class="tr"><span>跑點</span><em>${t.brs.size} 個據點</em></div>` : ''))-1}"><span class="rkn">${i+1}</span>${avatar(t.brand, t.name, 22)}<span class="dot" style="background:${b.color}"></span> ${esc(shortName(t.name))}<span class="bn">${esc(SHORT[t.brand])}${t.brs.size>1?'·跑點':''}</span></td>`
       + t.per.map((x,j)=>cell(x?mval(x,metric):null, tmax, b.color, R[j], M.ratio)).join('')
       + `<td class="t${metric==='staff'?' main':''}">${t.tot.staff}</td><td class="t${metric==='booked'?' main':''}">${hrs(t.tot.booked)}</td><td class="t${metric==='cnt'?' main':''}">${t.tot.cnt}</td><td class="t${metric==='rev'?' main':''}">${money(t.tot.rev)}</td><td class="t">${money(t.tot.pay)}</td><td class="t${metric==='util'?' main':''}">${t.tot.open?Math.round(t.tot.booked/t.tot.open*100)+'%':'—'}</td>`
       + (view==='week' ? `<td class="t">${t.tot.hasAct?money(t.tot.actRev)+'／'+money(t.tot.actPay):''}</td>` : '') + `</tr>`; });
   h += `</tbody></table>`;
-  let dtOpen = false; try{ dtOpen = localStorage.getItem('mkDetail')==='1'; }catch(e){}
+  let dtOpen = true; try{ dtOpen = localStorage.getItem('mkDetail')!=='0'; }catch(e){}      // 明細預設展開
   const W = board.clientWidth, wide = W >= 900;
   const charts = `<div class="charts${wide?' wide':''}" style="width:${W}px">`
     + lineChart(R, brow, today, wide ? Math.round((W-10)*0.6) : W, M)
@@ -1254,6 +1397,9 @@ document.addEventListener('pointerdown', e => { if(e.target.closest('#tip')) ret
   document.querySelectorAll('.tl.pk').forEach(x=>x.classList.remove('pk'));
   if(!e.target.closest('#grid')) document.getElementById('tip').classList.remove('open'); });
 function bindRange(){
+  document.querySelectorAll('.rt th.so').forEach(th => th.onclick = () => { const key = th.dataset.s, isB = th.dataset.tb==='b', cur0 = isB ? sortB : sortT;
+    const nx = cur0 && cur0.key===key ? {key, dir:-cur0.dir} : {key, dir: key==='name' ? 1 : -1};
+    if(isB) sortB = nx; else sortT = nx; render(); });
   document.querySelectorAll('.rt th.dy').forEach(th => th.onclick = () => { const d=th.dataset.d; if(ALL.includes(d)){ cur=d; view='day'; try{localStorage.setItem('mkView',view);}catch(e){} render(true); } });
 }
 // 點預約條 → 泡泡；點老師名字 → 右側面板（當天摘要）
