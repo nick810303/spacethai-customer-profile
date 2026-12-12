@@ -730,6 +730,10 @@ const KIND = {
   blk:{t:'占用', d:'老師在預約系統上的占用（休息、請假或內部安排），不是預約，不計入任何數字。'},
   buf:{t:'緩衝／未開放', d:'班表範圍內既不可約、也不是預約：預約前後的清潔緩衝，或老師沒有開放的空檔。'},
 };
+// 同一種區塊在特殊情況下的名稱與說明（舊資料沒有這些欄位時自動用原本的）
+const kd = k => k.k==='blk' && k.why==='shift' ? {t:'班表異動', d:'這段原本在班表內、也看過可以約，後來店家把這位老師當天的班表改短了（晚到或早退）。這不是預約，不計入任何數字。'}
+  : k.k==='busy' && k.mass ? {t:'整段同時消失', d:'這一整段在同一次採集內全部變成不可約，長度超過一筆預約。可能是幾筆預約把空檔卡死，也可能是老師臨時請假，從公開資料分不出來，所以列為推定、不算確定被約。採集越密（含半夜）越能分辨。'}
+  : KIND[k.k];
 const REL = [
   ['xtk','★★★★★','可約起點＋可做時長（自家引擎，15 分格）','上班區間用內部班表（無顧客資料）；被約仍由可約反推，方法與競品相同＝校正基準'],
   ['soulbody','★★★☆☆','每師傅 60 分課程可約起點（15 分格）','無班表、無已約；床位滿會讓全員同時不可約'],
@@ -1085,7 +1089,7 @@ function openManual(){
     `<p class="lede">六個品牌每位上班老師的時間軸與統計。<b>沒有任何顧客資料</b>：競品的數字是從各店公開的可約時段反推的，只做查詢、不建立也不取消預約；${DATA.xtkReal ? '小泰空顯示的是系統裡的真實預約、班表與結帳。' : ''}每小時自動更新一次。</p>`
     // ① 現在可以信多少
     + `<h3>一、現在可以信多少</h3>` + prog
-    + `<ul class="tight"><li><b>排名與趨勢</b>比絕對數字可信；絕對數字當量級看。</li><li><b>條上寫「已約」「被約走」的比「推定」可信</b>；下表的「確定被約比例」越高，那個品牌越可靠。</li><li><b>今天以後的日子不能直接互比</b>：各家開放預約的天數不同（御泉只看得到 7 天）。</li></ul>`
+    + `<ul class="tight"><li><b>排名與趨勢</b>比絕對數字可信；絕對數字當量級看。</li><li><b>不算被約的兩種情況</b>：店家把當天班表改短（標「班表異動」）不計入；一整段同時消失、長度超過一筆預約的，分不出是預約還是請假，只列推定。</li><li><b>條上寫「已約」「被約走」的比「推定」可信</b>；下表的「確定被約比例」越高，那個品牌越可靠。</li><li><b>今天以後的日子不能直接互比</b>：各家開放預約的天數不同（御泉只看得到 7 天）。</li></ul>`
     // ② 六品牌比較
     + `<h3>二、六品牌比較</h3><p>六家的預約系統都不一樣，能拿到的資料差很多。準確度、目前狀況、長期觀察中的結構（緩衝、新班表上線）、資料來源，都放在這一張表。</p><div class="cmpw"><table class="cmp"><thead><tr><th></th>`
     + Q.map(q=>`<th style="--bc:${BR[q.id].color}"><b>${esc(BR[q.id].name)}</b></th>`).join('') + `</tr></thead><tbody>`
@@ -1220,7 +1224,7 @@ function renderV(day, scrollNow){
           const strong = k.k==='booked' || k.k==='gone' || k.k==='busy';
           // 狀態直接寫在條上（不用圖例）：窄欄用直排；點一下出現泡泡
           const word = k.k==='booked' ? (k.cat||'已約') : LBL[k.k];
-          h += `<button class="bk k-${k.k} ${dcl(k)}${sel===i?' sel':''}" data-i="${i}" style="top:${top}px;height:${ht}px" aria-label="${hm(k.s)}–${hm(k.e)} ${KIND[k.k].t}">`
+          h += `<button class="bk k-${k.k} ${dcl(k)}${sel===i?' sel':''}" data-i="${i}" style="top:${top}px;height:${ht}px" aria-label="${hm(k.s)}–${hm(k.e)} ${kd(k).t}">`
             + (word && ht>=22 ? `<span class="bl" style="font-size:${Math.max(8,Math.min(10.5,cw-5))}px">${esc(word)}${strong && ht>=44 ? `<s>${k.e-k.s}</s>` : ''}</span>` : '') + `</button>`;
         }
         h += '</div></div>';
@@ -1481,14 +1485,15 @@ function showPop(pt){
   let rows = '';
   if(k.cat) rows += `<div class="r"><span>服務類別</span><b>${esc(k.cat)}</b></div>`;
   if(strong && k.rev!==undefined) rows += `<div class="r"><span>推估</span><b>${k.svc&&k.svc.length ? k.svc.length+' 筆（'+k.svc.map(x=>x+' 分').join('＋')+'）· '+k.rev.toLocaleString()+' 元' : '區塊太短，不計'}</b></div>`;
+  if(k.lo && k.svc && k.svc.length > k.lo[0]) rows += `<div class="r"><span>可能筆數</span><b>最少 ${k.lo[0]} 筆就會這樣，最多 ${k.svc.length} 筆；推估金額用最多的算</b></div>`;
   if(strong && k.revWhy) rows += `<div class="r"><span>計價</span><b>${esc(k.revWhy)}</b></div>`;
   if(k.lead!==undefined) rows += `<div class="r"><span>提前量</span><b>提前 ${leadTxt(k.lead)}訂${k.leadW?'（誤差 ±'+Math.round(k.leadW/2)+' 分）':''}</b></div>`;
-  if(k.at) rows += `<div class="r"><span>何時被約</span><b>${fmtAt(k.at)} 前不久</b></div>`;
+  if(k.at) rows += `<div class="r"><span>${k.mass?'何時消失':'何時被約'}</span><b>${fmtAt(k.at)} 前不久</b></div>`;
   if(k.store) rows += `<div class="r"><span>推定店別</span><b>${esc(k.store)}</b></div>`;
   if(k.state) rows += `<div class="r"><span>狀態</span><b>${esc(k.state)}</b></div>`;
   pop.style.setProperty('--bc', b.color);
   pop.innerHTML = `<div class="ph">${avatar(r.brand, r.name, 26)}<b>${esc(r.name)}</b><span style="font-size:11px;color:rgba(255,255,255,.6)">${esc(b.name)}・${esc(r.branch)}</span><button id="popX" aria-label="關閉">✕</button></div>`
-    + `<span class="st">${KIND[k.k].t}</span><div class="tm">${hm(k.s)}–${hm(k.e)}<small>${durTxt(k.e-k.s)}</small></div>${rows}<p>${KIND[k.k].d}</p><button class="more" id="popMore">這位老師當天全部</button>`;
+    + `<span class="st">${kd(k).t}</span><div class="tm">${hm(k.s)}–${hm(k.e)}<small>${durTxt(k.e-k.s)}</small></div>${rows}<p>${kd(k).d}</p><button class="more" id="popMore">這位老師當天全部</button>`;
   pop.classList.add('open'); popAt = Date.now();
   const w = pop.offsetWidth, hh = pop.offsetHeight;
   let x = pt.right + 8; if(x + w > innerWidth - 8) x = pt.left - w - 8; if(x < 8) x = 8;
@@ -1528,7 +1533,7 @@ function panel(){
     if(r.act) rv += `<dt>真實結帳</dt><dd class="mono">${r.act.n} 筆 · ${r.act.rev.toLocaleString()} 元 · 薪資 ${r.act.pay.toLocaleString()} 元</dd>`;
     if(r.roam) rv += `<dt>跑點</dt><dd>${esc(r.roam.join('、'))}</dd>`;
     if(r.countOnly) rv += `<dt>僅有格數</dt><dd>可約 ${r.countOnly.now}／基準 ${r.countOnly.cap} 格</dd>`;
-    const list = r.blocks.filter(x=>x.k!=='buf').map(x=>`<tr><td class="mono">${hm(x.s)}–${hm(x.e)}</td><td>${KIND[x.k].t}${x.store?'（'+esc(x.store)+'）':''}</td></tr>`).join('');
+    const list = r.blocks.filter(x=>x.k!=='buf').map(x=>`<tr><td class="mono">${hm(x.s)}–${hm(x.e)}</td><td>${kd(x).t}${x.store?'（'+esc(x.store)+'）':''}</td></tr>`).join('');
     body.innerHTML = `<div class="ph2">${avatar(r.brand, r.name, 56)}<div><h3>${esc(r.name)}</h3><span class="kind" style="--c:${b.color}">${esc(b.name)}</span></div></div><dl class="kv">${rv}</dl>`
       + (list ? `<h4>當天區塊</h4><table class="rel">${list}</table>` : '');
     return;
@@ -1546,8 +1551,8 @@ function panel(){
   rv += `<dt>被約時數／可約</dt><dd class="mono">${durTxt(r.bookedMin||0)}／${durTxt(r.freeMin||0)}</dd><dt>觀測次數</dt><dd class="mono">${r.nObs||0} 張快照</dd>`;
   if(r.roam) rv += `<dt>跑點</dt><dd>${esc(r.roam.join('、'))}</dd>`;
   if(r.status) rv += `<dt>系統狀態</dt><dd class="mono">${esc(r.status)}</dd>`;
-  body.innerHTML = `<h3>${esc(r.name)}</h3><span class="kind" style="--c:${b.color}">${KIND[k.k].t}</span>`
-    + `<dl class="kv">${kv}</dl><div class="note">${KIND[k.k].d}</div><h4>這位老師當天</h4><dl class="kv">${rv}</dl>`;
+  body.innerHTML = `<h3>${esc(r.name)}</h3><span class="kind" style="--c:${b.color}">${kd(k).t}</span>`
+    + `<dl class="kv">${kv}</dl><div class="note">${kd(k).d}</div><h4>這位老師當天</h4><dl class="kv">${rv}</dl>`;
 }
 render(true);
 window.__mk = { set(o){ if(o.view) view=o.view; if(o.cur) cur=o.cur; if(o.hmK) hmK=o.hmK; if(o.lens) lens=o.lens; if('brandF' in o) brandF=o.brandF; render(true); }, openManual, get state(){ return {view, cur, hmK, lens, brandF, dates:DATA.dates, archive:DATA.archive, calib:DATA.calib, liveActual:!!DATA.liveActual}; } };
