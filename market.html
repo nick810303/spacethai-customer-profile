@@ -105,8 +105,8 @@
   .vnm .c0{height:13px;flex:none}
   .vnm.roam .zh{text-decoration:underline;text-underline-offset:2px}
   .vnm.sel{box-shadow:inset 0 0 0 2px #fff}
-  .vnm.xd .zh{background:#fff;color:var(--bc);border-radius:3px;text-decoration:none}
-  .vnm.xd .zh:not(.hz){padding:2px 0} .vnm.xd .zh.hz{padding:0 3px}
+  .vnm .zh>em.xk{display:inline-block;writing-mode:horizontal-tb;margin:1px 0 0;padding:0 1px;border:1px solid rgba(255,255,255,.7);border-radius:3px;color:#fff;font:700 8px/1.05 'Noto Sans TC','Manrope',sans-serif;font-style:normal;text-align:center;text-decoration:none;box-sizing:border-box}
+  .vnm .zh.hz>em.xk{margin:0 0 0 3px;font-size:9px;padding:0 3px;vertical-align:1px}
   .vlane{position:relative;background-color:var(--surface2);background-image:linear-gradient(to bottom,#dedede 1px,transparent 1px),linear-gradient(to bottom,#efefef 1px,transparent 1px)}
   .vshift{position:absolute;left:0;right:0;background-color:var(--surface);background-image:linear-gradient(to bottom,#e4e4e4 1px,transparent 1px),linear-gradient(to bottom,#f1f1f1 1px,transparent 1px);background-position:0 var(--off,0)}
   .vtyp{position:absolute;left:1px;right:1px;border:1px dashed var(--ink3);opacity:.55;border-radius:2px}
@@ -450,7 +450,6 @@
   /* 老師頭像（圓形；沒有照片時顯示名字第一個字） */
   .pav{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:50%;overflow:hidden;background:#F1ECE8;color:var(--km);font-weight:700;font-family:Manrope,'Noto Sans TC',sans-serif;box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
   .pav i{font-style:normal;line-height:1} .pav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .vnm .pw .xbg{position:absolute;top:-4px;left:-7px;min-width:13px;height:13px;border-radius:7px;background:#fff;color:var(--ink2,#555);font:700 8.5px/13px var(--sans);text-align:center;font-style:normal;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
   .vnm .pw{position:relative;display:block;flex:none;margin-top:1px} .vnm .pw .cnt{position:absolute;top:-4px;right:-7px}
   .vnm .zh.hz{writing-mode:horizontal-tb;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:clip}
   .ph2{display:flex;align-items:center;gap:12px;margin-bottom:6px} .ph2 h3{margin:0 0 3px} .ph2 .pav{box-shadow:0 0 0 1px var(--kbr)} .ph2 .kind{margin:0}
@@ -741,6 +740,7 @@ const kd = k => k.k==='blk' && k.why==='shift' && k.xb ? {t:'班表異動（跨�
   : k.k==='busy' && k.mass ? {t:'整段同時消失', d:'這一整段在同一次採集內全部變成不可約，長度超過一筆預約。可能是幾筆預約把空檔卡死，也可能是老師臨時請假，從公開資料分不出來，所以列為推定、不算確定被約。採集越密（含半夜）越能分辨。'}
   : KIND[k.k];
 const xday = r => ((DATA.days[cur]||{}).rows||[]).filter(o => o!==r && o.brand===r.brand && o.name===r.name && o.branch!==r.branch && o.win);   // 同一天也在另一館有時段的同一位老師
+const xk = r => xday(r).length ? '<em class="xk">跨</em>' : '';
 const REL = [
   ['xtk','★★★★★','可約起點＋可做時長（自家引擎，15 分格）','上班區間用內部班表（無顧客資料）；被約仍由可約反推，方法與競品相同＝校正基準'],
   ['soulbody','★★★☆☆','每師傅 60 分課程可約起點（15 分格）','無班表、無已約；床位滿會讓全員同時不可約'],
@@ -817,12 +817,12 @@ function step(n){
 
 // ── 累計：每個品牌在一段期間的上班人日、開放時數、被約時數、筆數、營收 ──
 function brandAgg(dates){
-  const out = DATA.brands.map(b => ({b, staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, act:0, actPay:0, hasAct:false, real:false}));
+  const out = DATA.brands.map(b => ({b, staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, lo:0, loCnt:0, loRev:0, act:0, actPay:0, hasAct:false, real:false}));
   const ix = Object.fromEntries(out.map(o=>[o.b.id,o]));
   for(const d of dates){ const s=STATS[d]; if(!s||!s.brands) continue;
     for(const [id,x] of Object.entries(s.brands)){ const o=ix[id]; if(!o) continue;
       o.staff+=x.staff||0; o.open+=x.open||0; o.booked+=x.booked||0; o.cnt+=x.cnt||0; o.rev+=x.rev||0;
-      o.pay += x.pay!==undefined ? x.pay : Math.round((x.rev||0)*0.55); o.sure += x.sure||0; if(x.real) o.real = true; if(x.actPay!==undefined) o.actPay+=x.actPay;
+      o.pay += x.pay!==undefined ? x.pay : Math.round((x.rev||0)*0.55); o.sure += x.sure||0; o.lo += x.lo!==undefined?x.lo:(x.booked||0); o.loCnt += x.loCnt!==undefined?x.loCnt:(x.cnt||0); o.loRev += x.loRev!==undefined?x.loRev:(x.rev||0); if(x.real) o.real = true; if(x.actPay!==undefined) o.actPay+=x.actPay;
       if(x.actRev!==undefined){ o.act+=x.actRev; o.hasAct=true; } } }
   for(const o of out) o.util = o.open ? o.booked/o.open : null;
   return out;
@@ -921,6 +921,7 @@ function summary(dates){
       main = `${H.f(r.v)}<small>${H.u}</small>`;
       tag = r.d===null || Math.abs(r.d) < (H.ratio?0.005:0.05) ? '' : `<em class="dl ${r.d>0?'up':'dn'}">${r.d>0?'▲':'▼'}${H.ratio ? Math.abs(Math.round(r.d*100))+'點' : (r.pv ? Math.abs(Math.round(r.d/r.pv*100))+'%' : '新')}</em>`;
       grid = Object.entries(HM).filter(([k])=>k!==mk).map(([k,m])=>{ const v=k==='util'?p.util:p[k]; return kv(k==='rev'&&p.real?'營收':m.s, v===null||v===undefined?'—':m.f(v)+m.u); }).join('');
+      { const LO={booked:'lo',cnt:'loCnt',rev:'loRev'}[mk]; if(LO && !p.real && p[LO] < p[mk]) grid = kv('可能範圍', H.f(p[LO])+'–'+H.f(p[mk])+H.u) + grid; }
       if(mk==='rev') grid = kv(p.real?'老師收入':'推估老師收入', num(p.pay)+'元') + (p.hasAct && !p.real ? kv('真實營收', num(p.act)+'元') + kv('真實老師薪資', num(p.actPay)+'元') : '') + grid;
       if(mk==='util'){ if(f.full) tag = `<em class="dl hot">滿班 ${f.full} 人</em>`; if(f.top) grid = kv('最滿的老師', esc(f.top.name)+' '+Math.round(f.top.u*100)+'%') + grid; }
     }
@@ -1218,8 +1219,8 @@ function renderV(day, scrollNow){
       for(const r of br.rs){
         const ri = blocks.push({r,k:null,b})-1;
         h += `<div class="vcol" style="width:${cw}px"><button class="vnm${r.roam?' roam':''}${xday(r).length?' xd':''}${sel===ri?' sel':''}" data-i="${ri}">`
-          + (cw>=30 ? `<span class="pw">${avatar(r.brand, r.name, Math.min(30, Math.round(cw-8)))}${r.cnt ? `<i class="cnt">${r.cnt}</i>` : ''}${xday(r).length ? '<i class="xbg">跨</i>' : ''}</span><span class="zh hz" style="font-size:${Math.min(12,fs+1)}px">${esc(shortName(r.name))}</span>`
-              : avatar(r.brand, r.name, Math.max(11, Math.min(20, Math.round(cw-2)))) + (r.cnt ? `<i class="cnt">${r.cnt}</i>` : `<i class="c0"></i>`) + `<span class="zh" style="font-size:${fs}px">${esc(shortName(r.name))}</span>`) + `</button>`
+          + (cw>=30 ? `<span class="pw">${avatar(r.brand, r.name, Math.min(30, Math.round(cw-8)))}${r.cnt ? `<i class="cnt">${r.cnt}</i>` : ''}</span><span class="zh hz" style="font-size:${Math.min(12,fs+1)}px">${esc(shortName(r.name))}${xk(r)}</span>`
+              : avatar(r.brand, r.name, Math.max(11, Math.min(20, Math.round(cw-2)))) + (r.cnt ? `<i class="cnt">${r.cnt}</i>` : `<i class="c0"></i>`) + `<span class="zh" style="font-size:${fs}px">${esc(shortName(r.name))}${xk(r)}</span>`) + `</button>`
           + `<div class="vlane" style="height:${H}px;background-size:100% ${HH}px,100% ${HH/4}px">`;
         if(r.win) h += `<div class="vshift" style="top:${Y(r.win[0])}px;height:${Y(r.win[1])-Y(r.win[0])}px;background-size:100% ${HH}px,100% ${HH/4}px;--off:${-Y(r.win[0])}px"></div>`;
         if(r.typ) h += `<div class="vtyp" style="top:${Y(r.typ[0])}px;height:${Y(r.typ[1])-Y(r.typ[0])}px"></div>`;
