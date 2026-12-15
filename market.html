@@ -596,32 +596,49 @@ function realFromRecords(date){
 // 今天與之後：用預約行事曆（跟時間軸分頁同一個來源）
 function realFromTimeline(date, j, today){
   const BUF = j.buffer || XBUF, list = [], rows = [], H = _hours();
+  // 過去的日子：結帳紀錄＋「還沒登結帳的預約」一起算（Nick 2026-12-15）。同一位老師的預約跟結帳先照開始時間最近的配對，
+  // 剩下的再兩兩配（時間改過的同一筆）；配不到結帳的預約＝尚未結帳，先以定價計；配不到預約的結帳＝現場客，照結帳算。
+  const past = date < today, recs = past ? (XREC[date] || []).map(r => Object.assign({used:0}, r)) : [];
   for(const t of (j.teachers || [])){
     const bk = (t.events || []).filter(e => e.kind === 'booking' && !e.allDay), ot = (t.events || []).filter(e => e.kind === 'block' && !e.allDay);
     if(!t.shift && !bk.length) continue;
     const from = t.shift ? t.shift.fromMin : Math.min(...bk.map(e => _isoMin(e.start, date)));
     const to = t.shift ? t.shift.toMin - BUF : Math.max(...bk.map(e => _isoMin(e.end, date)));
-    const nm = String(t.name).split(' ')[0], a = XACT[`${date}|${t.branch}|${nm}`], settled = date < today && a;
-    const blocks = []; let booked = 0, rev = 0, pay = 0;
-    for(const e of bk){ const s = _isoMin(e.start, date), dur = e.duration || (_isoMin(e.end, date) - s);
-      const price = XPRICE[dur] || Math.round(dur/60*950), py = XPAY[dur] || Math.round(dur/60*500);
-      blocks.push({s, e:s+dur, k:'booked', svc:[dur], rev:price, revWhy:'小泰空的真實預約；金額在結帳前先以定價計', real:1});      // 不帶顧客姓名、編號
+    const nm = String(t.name).split(' ')[0], a = XACT[`${date}|${t.branch}|${nm}`];
+    const mine = recs.filter(r => r.store === t.branch && r.nm === nm), bks = bk.map(e => { const s = _isoMin(e.start, date); return {s, dur: e.duration || (_isoMin(e.end, date) - s), rec:null}; });
+    if(past){
+      const pairs = []; bks.forEach((b,i) => mine.forEach((r,k) => { if(r.start !== null && Math.abs(r.start - b.s) <= 90) pairs.push([Math.abs(r.start - b.s), i, k]); }));
+      pairs.sort((x,y) => x[0]-y[0]).forEach(([_, i, k]) => { if(!bks[i].rec && !mine[k].used){ bks[i].rec = mine[k]; mine[k].used = 1; } });
+      for(const b of bks){ if(!b.rec){ const r = mine.find(r => !r.used); if(r){ b.rec = r; r.used = 1; } } }
+    }
+    const blocks = []; let booked = 0, rev = 0, pay = 0, pend = 0, extra = 0;
+    for(const b of bks){ const s = b.s, dur = b.rec ? (b.rec.dur || b.dur) : b.dur;
+      const price = b.rec ? b.rec.price : (XPRICE[dur] || Math.round(dur/60*950)), py = b.rec ? b.rec.pay : (XPAY[dur] || Math.round(dur/60*500));
+      const why = b.rec ? '已結帳的實際金額' : past ? '這筆預約還沒登結帳，先以定價計' : '小泰空的真實預約；金額在結帳前先以定價計';
+      blocks.push(Object.assign({s, e:s+dur, k:'booked', svc:[dur], rev:price, revWhy:why, real:1}, past && !b.rec ? {pend:1} : {}));      // 不帶顧客姓名、編號
       blocks.push({s:s+dur, e:s+dur+BUF, k:'buf'});
+      if(past && !b.rec) pend++;
       booked += dur; rev += price; pay += py; _addH(H.b, s, s+dur); }
+    for(const r of mine){ if(r.used) continue; r.used = 1; extra++; booked += r.dur; rev += r.price; pay += r.pay; if(r.start !== null) _addH(H.b, r.start, r.start + r.dur); }
     for(const e of ot) blocks.push({s:_isoMin(e.start, date), e:_isoMin(e.end, date), k:'blk'});
     blocks.sort((x,y) => x.s - y.s);
     if(t.shift) _addH(H.o, from, to);
     const open = Math.max(0, to - from);
-    const p = {branch:t.branch, name:t.name, open, booked, cnt:bk.length, rev: settled ? a.rev : rev, pay: settled ? a.pay : pay};
+    const p = {branch:t.branch, name:t.name, open, booked, cnt:bk.length + extra, rev, pay, pend};
     list.push(p);
     rows.push({brand:'xtk', branch:t.branch, tid:t.staffId, name:t.name, win:[from, to], winBasis:'內部班表', typ:null, free:[], blocks, real:true,
-      bookedMin:booked, freeMin:Math.max(0, open - booked - bk.length*BUF), cnt:bk.length, revEst:p.rev, payEst:p.pay, payReal:true, act:a || undefined, nObs:null});
+      bookedMin:booked, freeMin:Math.max(0, open - booked - bk.length*BUF), cnt:p.cnt, pend, revEst:p.rev, payEst:p.pay, payReal:true, act:a || undefined, nObs:null});
   }
+  // 有結帳、但行事曆上沒有這位老師（沒排班也沒預約）的：照結帳算
+  const lost = {};
+  for(const r of recs){ if(r.used) continue; const p = lost[r.store+'|'+r.nm] || (lost[r.store+'|'+r.nm] = {branch:r.store, name:r.nm, open:0, booked:0, cnt:0, rev:0, pay:0, pend:0});
+    p.booked += r.dur; p.cnt++; p.rev += r.price; p.pay += r.pay; if(r.start !== null) _addH(H.b, r.start, r.start + r.dur); }
+  list.push(...Object.values(lost));
   return _pack(list, H, rows);
 }
 function _pack(list, H, rows){
-  const agg = {staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, real:true}, staffRows = [];
-  for(const p of list){ if(p.open > 0) agg.staff++; agg.open += p.open; agg.booked += p.booked; agg.cnt += p.cnt; agg.rev += p.rev; agg.pay += p.pay;
+  const agg = {staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, pend:0, real:true}, staffRows = [];
+  for(const p of list){ if(p.open > 0) agg.staff++; agg.open += p.open; agg.booked += p.booked; agg.cnt += p.cnt; agg.rev += p.rev; agg.pay += p.pay; agg.pend += p.pend||0;
     staffRows.push(['xtk', p.branch, p.name, p.open, p.booked, p.cnt, p.rev, p.pay]); }
   agg.sure = agg.booked;
   return {agg, staffRows, hours:H, rows};
@@ -641,8 +658,7 @@ function applyReal(D, date){
 async function loadTimelineDay(D, date, today){
   if(!XTL[date]) XTL[date] = await fnCall(`timeline?date=${date}`);
   const R = realFromTimeline(date, XTL[date], today);
-  if(date < today && XREAL[date]){ XREAL[date].rows = R.rows; }      // 過去日：數字維持用結帳紀錄，行事曆只拿來畫預約條
-  else XREAL[date] = R;
+  XREAL[date] = R;      // 過去日也用這份：結帳紀錄＋尚未結帳的預約
   applyReal(D, date);
 }
 // 畫面需要某些日子時，背景把小泰空的真實預約補齊再重畫（每個日子只查一次）
@@ -705,6 +721,8 @@ async function loadMarket(){
         await loadShifts(sd[0], today);
         for(const d of sd){ if(d < today){ XREAL[d] = realFromRecords(d); applyReal(D, d); } }
         await loadTimelineDay(D, today, today);
+        // 最近 3 個過去日結帳可能還沒登完：開頁就查預約行事曆補上；更早的日子開日檢視時才查
+        await Promise.all(sd.filter(d => d < today).slice(-3).map(d => loadTimelineDay(D, d, today).catch(e => console.warn('小泰空預約讀取失敗', d, e))));
         installEnsure(D); D.xtkReal = true; } }
     catch(e){ console.warn('小泰空真實預約讀取失敗，這次先顯示推估', e); }
     if(!D.dates.length){ _msg('資料庫裡還沒有今天以後的資料。採集每小時更新一次，請稍後再試。'); throw new Error('empty'); }
@@ -817,12 +835,12 @@ function step(n){
 
 // ── 累計：每個品牌在一段期間的上班人日、開放時數、被約時數、筆數、營收 ──
 function brandAgg(dates){
-  const out = DATA.brands.map(b => ({b, staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, lo:0, loCnt:0, loRev:0, act:0, actPay:0, hasAct:false, real:false}));
+  const out = DATA.brands.map(b => ({b, staff:0, open:0, booked:0, cnt:0, rev:0, pay:0, sure:0, lo:0, loCnt:0, loRev:0, pend:0, act:0, actPay:0, hasAct:false, real:false}));
   const ix = Object.fromEntries(out.map(o=>[o.b.id,o]));
   for(const d of dates){ const s=STATS[d]; if(!s||!s.brands) continue;
     for(const [id,x] of Object.entries(s.brands)){ const o=ix[id]; if(!o) continue;
       o.staff+=x.staff||0; o.open+=x.open||0; o.booked+=x.booked||0; o.cnt+=x.cnt||0; o.rev+=x.rev||0;
-      o.pay += x.pay!==undefined ? x.pay : Math.round((x.rev||0)*0.55); o.sure += x.sure||0; o.lo += x.lo!==undefined?x.lo:(x.booked||0); o.loCnt += x.loCnt!==undefined?x.loCnt:(x.cnt||0); o.loRev += x.loRev!==undefined?x.loRev:(x.rev||0); if(x.real) o.real = true; if(x.actPay!==undefined) o.actPay+=x.actPay;
+      o.pay += x.pay!==undefined ? x.pay : Math.round((x.rev||0)*0.55); o.sure += x.sure||0; o.pend += x.pend||0; o.lo += x.lo!==undefined?x.lo:(x.booked||0); o.loCnt += x.loCnt!==undefined?x.loCnt:(x.cnt||0); o.loRev += x.loRev!==undefined?x.loRev:(x.rev||0); if(x.real) o.real = true; if(x.actPay!==undefined) o.actPay+=x.actPay;
       if(x.actRev!==undefined){ o.act+=x.actRev; o.hasAct=true; } } }
   for(const o of out) o.util = o.open ? o.booked/o.open : null;
   return out;
@@ -922,6 +940,7 @@ function summary(dates){
       tag = r.d===null || Math.abs(r.d) < (H.ratio?0.005:0.05) ? '' : `<em class="dl ${r.d>0?'up':'dn'}">${r.d>0?'▲':'▼'}${H.ratio ? Math.abs(Math.round(r.d*100))+'點' : (r.pv ? Math.abs(Math.round(r.d/r.pv*100))+'%' : '新')}</em>`;
       grid = Object.entries(HM).filter(([k])=>k!==mk).map(([k,m])=>{ const v=k==='util'?p.util:p[k]; return kv(k==='rev'&&p.real?'營收':m.s, v===null||v===undefined?'—':m.f(v)+m.u); }).join('');
       { const LO={booked:'lo',cnt:'loCnt',rev:'loRev'}[mk]; if(LO && !p.real && p[LO] < p[mk]) grid = kv('可能範圍', H.f(p[LO])+'–'+H.f(p[mk])+H.u) + grid; }
+      if(p.pend) grid = kv('其中尚未結帳', p.pend+'筆') + grid;
       if(mk==='rev') grid = kv(p.real?'老師收入':'推估老師收入', num(p.pay)+'元') + (p.hasAct && !p.real ? kv('真實營收', num(p.act)+'元') + kv('真實老師薪資', num(p.actPay)+'元') : '') + grid;
       if(mk==='util'){ if(f.full) tag = `<em class="dl hot">滿班 ${f.full} 人</em>`; if(f.top) grid = kv('最滿的老師', esc(f.top.name)+' '+Math.round(f.top.u*100)+'%') + grid; }
     }
