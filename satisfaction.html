@@ -465,7 +465,7 @@ details.tv[open]>summary::before{content:'▾ '}
 .trk{position:relative;flex:1;height:24px;border-radius:12px;background:#EFE7E1;touch-action:none;cursor:pointer}.trk::before{content:'';position:absolute;inset:-10px -6px}
 #fil{position:absolute;top:0;bottom:0;left:0;border-radius:12px;background:#40332C}
 #dts i{position:absolute;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#B8A79B}#dts i.in{background:rgba(255,255,255,.5)}
-.th{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.35);outline:0}.th:focus-visible{box-shadow:0 0 0 3px #F0C58A}
+.sknob{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.35);outline:0}.sknob:focus-visible{box-shadow:0 0 0 3px #F0C58A}
 .tp em small{font:700 .86em Manrope;margin-left:4px;opacity:.75}
 .side .one{margin:8px 0 0}
 /* v60 篩選直接展開、排序切換鈕 */
@@ -530,7 +530,7 @@ details.tv[open]>summary::before{content:'▾ '}
       <div class="info" id="info" hidden></div></div>
     <div class="plotbox">
       <div class="rg" id="sl" style="display:none"><div class="re"><small id="la"></small><b id="lb"></b></div>
-        <div class="trk" id="trk"><u id="fil"></u><div id="dts"></div><span class="th" id="tb" role="slider" tabindex="0" aria-label="累積到哪個月" aria-valuemin="0"></span></div></div>
+        <div class="trk" id="trk"><u id="fil"></u><div id="dts"></div><span class="sknob" id="tb" role="slider" tabindex="0" aria-label="累積到哪個月" aria-valuemin="0"></span></div></div>
       <div class="pw"><div class="plot" id="plot"></div><canvas id="fx" aria-hidden="true"></canvas><div class="tcd" id="tc" hidden></div></div>
       <div class="rpr"><button class="rp" id="rp" aria-label="重播開場動畫">↻ replay</button></div>
       
