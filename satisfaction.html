@@ -468,8 +468,16 @@ details.tv[open]>summary::before{content:'▾ '}
 .sknob{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.35);outline:0}.sknob:focus-visible{box-shadow:0 0 0 3px #F0C58A}
 .tp em small{font:700 .86em Manrope;margin-left:4px;opacity:.75}
 .side .one{margin:8px 0 0}
+/* r188 篩選：白框＋選項跟「試試」標籤同一個大小 */
+.lst .ktc,.lst .kcd{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.lst .ktc{display:grid;grid-template-columns:repeat(9,minmax(0,1fr))}.lst .kcd{margin-top:5px}
+.lst .ktc .kc,.lst .kcd .kc{position:relative;height:23px;border-radius:8px;font:600 11px/1 'Noto Sans TC',Manrope,sans-serif;padding:0 8px;gap:3px}.lst .ktc .kc{padding:0}.lst .ktc .kc::after,.lst .kcd .kc::after{content:'';position:absolute;inset:-3px}
+.lst .ktc .kc .dt{width:5px;height:5px}.lst .kc.gry{color:#9A948E;background:none;border-style:dashed;border-color:#D5D0CB;font-weight:500!important}.lst .kc.gry.op{background:#EEECE9}
+.lst .kcd>b{flex:none;width:1px;height:12px;margin:0 1px;background:#DCCFC6}.lst .kcd .kx-tw{margin:0;width:12px;height:12px;border-radius:3px}.lst .kcd .kx-tw svg{width:8px;height:8px}
+@media(max-width:430px){.lst .kcd{flex-wrap:nowrap;gap:4px}.lst .kcd .kc{flex:1 1 auto;padding:0 3px}.lst .kcd>b{margin:0}}
+.lst .kpick{margin:5px 0 0;padding:6px 7px 7px}.lst .sbar{margin-top:9px}
+@media(min-width:760px){.lst .ktc{grid-template-columns:repeat(auto-fill,40px)}}
 /* v60 篩選直接展開、排序切換鈕 */
-.lst .fp{margin-top:8px;box-shadow:0 1px 2px rgba(60,40,30,.04)}.lst .fp .sh-b{padding:7px 12px 8px}
+.lst .fp{margin-top:8px;box-shadow:0 1px 2px rgba(60,40,30,.04)}.lst .fp{margin-top:0!important}.lst .fp .sh-b{padding:7px}
 .lst .meta{margin:11px 0 8px;flex-wrap:nowrap}.lst .cn{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:12px}.lst .cn b{font:800 15px Manrope}.lst .cn button{border:0;background:none;padding:0;font:700 11px 'Noto Sans TC',sans-serif;color:var(--ac);text-decoration:underline;text-underline-offset:2px}
 .lst .so{display:flex;align-items:center;gap:7px;color:var(--ac)}.lst .so>svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}.lst .so .seg button{padding:5px 9px;font-size:11.5px}.lst .so .seg button.on{background:var(--ink);color:#fff}
 .rpr{display:flex;justify-content:flex-end;margin-top:7px}.rpr .rp{position:relative;padding:4px 12px;font-size:11px;color:var(--kt);background:var(--kbl)}.rpr .rp::after{content:'';position:absolute;inset:-7px}
@@ -539,6 +547,7 @@ details.tv[open]>summary::before{content:'▾ '}
 
   <section class="lst kx" id="lst">
     <h2>問卷一覽</h2>
+    <div class="fp on" id="fp"><div class="sh-b" id="shb"></div></div>
     <div class="sbar" id="sbar">
       <div class="stop">
         <div class="inp"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="搜尋 #號、姓名、老師、留言…" autocomplete="off"><button class="clr" id="qc" aria-label="清除">✕</button></div>
@@ -546,7 +555,6 @@ details.tv[open]>summary::before{content:'▾ '}
       </div>
       <div class="sg" id="sg"></div>
     </div>
-    <div class="fp on" id="fp"><div class="sh-b" id="shb"></div></div>
     <div class="meta"><span class="cn"><span id="cnt"></span><button id="shc">清除篩選</button></span><span class="so"><svg viewBox="0 0 24 24"><path d="M7 4v16M3.500 16.500L7 20l3.500-3.500M14 6h7M14 12h5M14 18h3"/></svg><span class="seg" id="segS" role="group" aria-label="排序"></span></span></div>
     <div class="grid" id="grid"></div>
     <button class="more" id="more">顯示更多</button>
@@ -835,9 +843,11 @@ function drawFp(){
   const act=DATA.teachers.filter(t=>t.act&&inB(t)&&R.some(r=>r.t==t.n)).sort((a,b)=>(a.b==b.b?0:a.b=='南京三民'?-1:1));
   const left=[...new Set(R.map(r=>r.t))].filter(n=>n&&(!T[n]||!T[n].act));
   const lfOpen=S.lf||left.includes(S.t);
-  let h=`<div class="kr"><span class="klb">老師</span><div><div class="kcs g kg8">${act.map(t=>tk(t.n)).join('')}</div>`
-    +(left.length?`<span class="kc sub gry" data-lf>其他 ${left.length} 位 ${lfOpen?'▴':'▾'}</span>${lfOpen?`<div class="kpick"><div class="kph">已離職或不在名單上的老師</div><div class="kcs g kg8">${left.map(n=>tk(n,1)).join('')}</div></div>`:''}`:'')+`</div></div>`;
-  FG.forEach(([k,l,opts,,g,hd])=>{h+=(hd?`<div class="kgh">${hd}</div>`:'')+`<div class="kr"><span class="klb">${l}</span><div class="kcs g ${g}">${opts.map(([v,t,c])=>`<span class="kc${S.fl[k].has(v)?' on':''}" data-fk="${k}" data-fv="${v}">${c?`<i class="dt" style="background:${c}"></i>`:''}${t}</span>`).join('')}</div></div>`});
+  // 三行：老師兩行（最後一格＝其他），條件一行。不放欄名，選項自己說得清楚
+  const cd=(k,v,x)=>`<span class="kc${S.fl[k].has(v)?' on':''}" data-fk="${k}" data-fv="${v}">${x}</span>`,tw=(c,x)=>`<i class="kx-tw ${c}">${KX_ICON[c]}</i>${x}`;
+  let h=`<div class="ktc">${act.map(t=>tk(t.n)).join('')}${left.length?`<span class="kc gry${lfOpen?' op':''}" data-lf aria-label="其他 ${left.length} 位（已離職或不在名單上）">其他</span>`:''}</div>`
+    +(left.length&&lfOpen?`<div class="kpick"><div class="kph">已離職或不在名單上的老師</div><div class="ktc">${left.map(n=>tk(n,1)).join('')}</div></div>`:'')
+    +`<div class="kcd">${cd('sat','low','3 星以下')}${cd('sat','full','全 5 星')}<b></b>${cd('temp','c',tw('tc','偏冷'))}${cd('temp','ok','適中')}${cd('temp','h',tw('th','偏熱'))}<b></b>${cd('txt','y','有留言')}</div>`;
   document.getElementById('shb').innerHTML=h;
 }
 const TRY=['舒服','放鬆','肩頸','力道 剛好','冷氣','專業','推薦','腳'];
