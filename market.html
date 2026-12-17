@@ -797,7 +797,9 @@ window.__DAY = (date, day) => { DATA.days[date] = day; delete loading[date]; if(
 function need(date){
   if(DATA.days[date] || loading[date]) return;
   loading[date] = 1;
-  rest(`market_days?select=data&day=eq.${date}`).then(r => { window.__DAY(date, r.length ? applyActualDay(date, r[0].data) : {rows:[], missing:true}); })
+  rest(`market_days?select=data&day=eq.${date}`).then(r => { const day = r.length ? applyActualDay(date, r[0].data) : {rows:[], missing:true};
+      DATA.days[date] = day; if(XREAL[date] && XREAL[date].rows) applyReal(DATA, date);      // 小泰空的真實預約可能比存檔先到（最近 3 天開頁就查）：存檔到了要補套一次，不然會留在推估版
+      window.__DAY(date, day); })
     .catch(() => { DATA.days[date] = {rows:[], missing:true}; delete loading[date]; if(date===cur) render(); });
 }
 let cur = DATA.dates.includes(todayKey()) ? todayKey() : DATA.dates[0];
