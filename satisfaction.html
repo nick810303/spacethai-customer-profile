@@ -476,6 +476,32 @@ details.tv[open]>summary::before{content:'▾ '}
 @media(max-width:430px){.lst .kcd{flex-wrap:nowrap;gap:4px}.lst .kcd .kc{flex:1 1 auto;padding:0 3px}.lst .kcd>b{margin:0}}
 .lst .kpick{margin:5px 0 0;padding:6px 7px 7px}.lst .sbar{margin-top:9px}
 @media(min-width:760px){.lst .ktc{grid-template-columns:repeat(auto-fill,40px)}}
+/* r189 日期篩選（class 一律 dq- 開頭，避免撞名） */
+.lst .meta.dq-bar{position:relative;gap:8px;margin:11px 0 0}.lst .dq-w{min-width:0}.lst .dq-n{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:8px 2px 7px;min-height:22px}.lst .dq-n .act{margin:0;flex:1;min-width:0;display:flex}.lst .dq-n #cnt{flex:none;line-height:22px;margin-left:auto}
+.lst .dq-btn{display:inline-flex;align-items:center;gap:5px;height:27px;box-sizing:border-box;padding:0 8px;border:1px solid #DDD0C6;border-radius:7px;background:#fff;color:var(--t);font:700 11.5px/1 Manrope,'Noto Sans TC',sans-serif;white-space:nowrap;cursor:pointer;position:relative;box-shadow:0 1px 2px rgba(60,40,30,.04)}
+.lst .dq-btn::after{content:'';position:absolute;inset:-7px -4px}.lst .dq-btn svg{width:12px;height:12px;fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}.lst .dq-btn svg:last-child{width:9px;height:9px;stroke-width:2.6;transition:transform .18s}.lst .dq-btn.op svg:last-child{transform:rotate(180deg)}
+.lst .dq-btn.on{background:var(--ink);border-color:var(--ink);color:#fff}.lst .dq-btn.on svg{stroke:#E9CDBB}
+.lst .dq-bar .so>svg{display:none}.lst .so .sq-a{display:none;width:9px;height:9px;margin-left:3px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vertical-align:0}.lst .so button.on .sq-a{display:inline-block}.lst .so .seg[data-dir="1"] .sq-a{transform:rotate(180deg)}
+@media(max-width:430px){.lst .dq-bar .so .seg button{padding:5px 7px}}
+@media(max-width:374px){.lst .dq-btn{font-size:11px;padding:0 7px;gap:4px}.lst .dq-bar .so .seg button{font-size:11px;padding:5px 6px}}
+.dq-bk{position:fixed;inset:0;z-index:39;cursor:pointer}
+.lst .dq-p{position:absolute;z-index:40;left:0;top:calc(100% + 6px);width:min(340px,100%);box-sizing:border-box;padding:10px;border-radius:14px;background:#fff;border:1px solid var(--br);box-shadow:0 12px 34px rgba(60,40,30,.2)}
+.lst .dq-q{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--br2)}.lst .dq-q .kc{height:30px;border-radius:8px;padding:0}
+.lst .dq-h{display:flex;align-items:center;gap:2px;margin-bottom:4px}
+.lst .dq-h button{border:0;background:none;color:var(--ac);height:28px;min-width:28px;padding:0;border-radius:8px;cursor:pointer;font:700 12px Manrope,'Noto Sans TC',sans-serif;display:inline-flex;align-items:center;justify-content:center}
+.lst .dq-h button:disabled{opacity:.25;cursor:default}.lst .dq-h svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lst .dq-h .dq-t{min-width:104px;color:var(--t);font-size:13px;padding:0 6px;gap:3px}.lst .dq-h .dq-t svg{width:10px;height:10px;color:var(--h)}
+.lst .dq-h .dq-all{font-size:11px;font-weight:600;padding:0 8px;margin-left:auto}.lst .dq-h .dq-cl{color:var(--m);font-size:12px}
+.lst .dq-g{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;text-align:center}
+.lst .dq-g>i{font:600 10px/18px 'Noto Sans TC',sans-serif;color:var(--h)}
+.lst .dq-d{position:relative;border:0;background:none;padding:0;height:30px;cursor:pointer;font:600 12.5px Manrope,sans-serif;color:var(--t);z-index:0}
+.lst .dq-d.no{color:#CFC4BB;font-weight:500}.lst .dq-d:disabled{color:#E3DAD3;cursor:default;font-weight:500}
+.lst .dq-d.mid{background:#F0E2D7}.lst .dq-d.st{background:linear-gradient(90deg,transparent 50%,#F0E2D7 50%)}.lst .dq-d.en{background:linear-gradient(270deg,transparent 50%,#F0E2D7 50%)}
+.lst .dq-d.mid:nth-child(7n+1){border-radius:8px 0 0 8px}.lst .dq-d.mid:nth-child(7n){border-radius:0 8px 8px 0}
+.lst .dq-d.pk{color:#fff;font-weight:700}.lst .dq-d.pk::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:9px;background:var(--ink)}
+.lst .dq-d.td:not(.pk)::after{content:'';position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#C88B6C}
+.lst .dq-m{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:2px 0}.lst .dq-m .kc{height:30px;border-radius:8px}.lst .dq-m .kc.no{opacity:.35;pointer-events:none}
+.lst .dq-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid #EFE4DB;font:500 11px 'Noto Sans TC',Manrope,sans-serif;color:var(--m);min-height:32px}.lst .dq-f b{font-weight:700;color:var(--t)}.lst .dq-f button{flex:none;border:0;border-radius:9px;height:32px;padding:0 14px;background:var(--ink);color:#fff;font:700 12px 'Noto Sans TC',Manrope,sans-serif;cursor:pointer}
 /* v60 篩選直接展開、排序切換鈕 */
 .lst .fp{margin-top:8px;box-shadow:0 1px 2px rgba(60,40,30,.04)}.lst .fp{margin-top:0!important}.lst .fp .sh-b{padding:7px}
 .lst .meta{margin:11px 0 8px;flex-wrap:nowrap}.lst .cn{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:12px}.lst .cn b{font:800 15px Manrope}.lst .cn button{border:0;background:none;padding:0;font:700 11px 'Noto Sans TC',sans-serif;color:var(--ac);text-decoration:underline;text-underline-offset:2px}
@@ -555,7 +581,8 @@ details.tv[open]>summary::before{content:'▾ '}
       </div>
       <div class="sg" id="sg"></div>
     </div>
-    <div class="meta"><span class="cn"><span id="cnt"></span><button id="shc">清除篩選</button></span><span class="so"><svg viewBox="0 0 24 24"><path d="M7 4v16M3.500 16.500L7 20l3.500-3.500M14 6h7M14 12h5M14 18h3"/></svg><span class="seg" id="segS" role="group" aria-label="排序"></span></span></div>
+    <div class="meta dq-bar"><span class="dq-w" id="dqw"></span><span class="so"><svg viewBox="0 0 24 24"><path d="M7 4v16M3.500 16.500L7 20l3.500-3.500M14 6h7M14 12h5M14 18h3"/></svg><span class="seg" id="segS" role="group" aria-label="排序"></span></span></div>
+    <div class="cn dq-n"><div class="act" id="act"></div><span id="cnt"></span></div>
     <div class="grid" id="grid"></div>
     <button class="more" id="more">顯示更多</button>
   </section>
@@ -789,8 +816,47 @@ const FG=[
  ['txt','留言',[['y','有留言']],(r)=>hasTxt(r),'kg3'],
 ];
 FG.forEach(g=>S.fl[g[0]]=new Set());
-S.cl=new Set();S.lf=false;
-const nFl=()=>(S.t?1:0)+FG.reduce((n,g)=>n+S.fl[g[0]].size,0);
+S.cl=new Set();S.lf=false;S.dir=-1;
+/* 日期篩選：S.dr={k,a,b}，k＝7／30／3m（快選）或 x（自己選），a–b 是到店日期（含頭尾） */
+S.dr=null;S.dqo=false;S.dqg=false;S.dqm=MAXD.slice(0,7);
+const D8=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dqNow=()=>D8(new Date());
+const dqSet=k=>{const n=new Date(),b=D8(n);if(k=='3m'){const o=n.getDate();n.setDate(1);n.setMonth(n.getMonth()-3);n.setDate(Math.min(o,new Date(n.getFullYear(),n.getMonth()+1,0).getDate()))}else n.setDate(n.getDate()-k+1);return {k,a:D8(n),b}};
+S.dqb='f';const DQB={d:'到訪日期',f:'填寫日期'},dqD=r=>S.dqb=='f'?r.f.slice(0,10):r.d; // 日期看哪一個：跟著排序走（低分優先＝沿用上一個）
+const inD=r=>!S.dr||(dqD(r)>=S.dr.a&&dqD(r)<=S.dr.b);
+const dqMin=R.reduce((m,r)=>r.d<m?r.d:m,MAXD).slice(0,7);
+const dqS=(d,y)=>(y?d.slice(2,4)+'/':'')+(+d.slice(5,7))+'/'+(+d.slice(8));
+const dqLab=()=>{const {a,b}=S.dr,y=dqNow().slice(0,4),o=a.slice(0,4)!=y||b.slice(0,4)!=y;return a==b?dqS(a,o):dqS(a,o)+'–'+dqS(b,o&&a.slice(0,4)!=b.slice(0,4))};
+const DQV={l:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',r:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',d:'<svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg>',c:'<svg viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 2.500V6M16 2.500V6"/></svg>'};
+const DQK={7:'近 7 天',30:'近 30 天','3m':'近 3 個月'};
+function drawDq(){const b=S.dr?(DQK[S.dr.k]||dqLab()):'全部日期';
+  document.getElementById('dqw').innerHTML=`<button class="dq-btn${S.dr?' on':''}${S.dqo?' op':''}" data-dqo aria-haspopup="dialog" aria-expanded="${S.dqo}">${DQV.c}${b}${DQV.d}</button>`+(S.dqo?'<div class="dq-bk" data-dqo></div>'+dqHtml():'');
+  document.getElementById('lst').style.minHeight=S.dqo?'740px':''}
+function dqHtml(){
+  const p=(k,l)=>`<span class="kc${(S.dr?S.dr.k:'')==k?' on':''}" data-dq="${k}">${l}</span>`;let h='';
+  const m=S.dqm,[Y,M]=m.split('-').map(Number),now=dqNow(),nm=now.slice(0,7);
+  h+=`<div class="dq-p" role="dialog" aria-label="選日期"><div class="dq-q">${p('','全部')}${p('7',DQK[7])}${p('30',DQK[30])}${p('3m',DQK['3m'])}</div><div class="dq-h">${S.dqg?`<button data-dqy="-1"${Y<=+dqMin.slice(0,4)?' disabled':''} aria-label="前一年">${DQV.l}</button><button class="dq-t" data-dqt>${Y} 年</button><button data-dqy="1"${Y>=+nm.slice(0,4)?' disabled':''} aria-label="後一年">${DQV.r}</button><span style="margin-left:auto"></span>`
+    :`<button data-dqn="-1"${m<=dqMin?' disabled':''} aria-label="上個月">${DQV.l}</button><button class="dq-t" data-dqt aria-label="選月份">${Y} 年 ${M} 月${DQV.d}</button><button data-dqn="1"${m>=nm?' disabled':''} aria-label="下個月">${DQV.r}</button><button class="dq-all" data-dqa>選整個月</button>`}<button class="dq-cl" data-dqo aria-label="關閉">✕</button></div>`;
+  if(S.dqg)h+=`<div class="dq-m">${Array.from({length:12},(_,i)=>{const v=Y+'-'+String(i+1).padStart(2,'0');return `<span class="kc${v==m?' on':''}${v<dqMin||v>nm?' no':''}" data-dqg="${v}">${i+1} 月</span>`}).join('')}</div>`;
+  else{
+    const has=new Set(base().map(dqD).filter(d=>d.slice(0,7)==m)),lead=new Date(Y,M-1,1).getDay(),n=new Date(Y,M,0).getDate(),dr=S.dr;
+    h+=`<div class="dq-g">${'日一二三四五六'.split('').map(w=>`<i>${w}</i>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({length:n},(_,i)=>{const d=m+'-'+String(i+1).padStart(2,'0'),c=[];
+      if(!has.has(d))c.push('no');if(d==now)c.push('td');
+      if(dr){if(d==dr.a||d==dr.b)c.push('pk');if(dr.a!=dr.b)c.push(d==dr.a?'st':d==dr.b?'en':d>dr.a&&d<dr.b?'mid':'')}
+      return `<button class="dq-d ${c.join(' ')}" data-dqd="${d}"${d>now?' disabled':''}>${i+1}</button>`}).join('')}</div>
+      <div class="dq-f"><span>${S.dqh?`<b>${dqS(S.dqh)}</b>，可再點結束日`:dr?`<b>${dr.a==dr.b?dqS(dr.a)+'（'+wk(dr.a)+'）':dqS(dr.a)+'（'+wk(dr.a)+'）– '+dqS(dr.b)+'（'+wk(dr.b)+'）'}</b>`:'點一天，或點頭尾兩天'}</span>${dr?`<button data-dqo>看 ${listRows().length} 張</button>`:''}</div>`}
+  return h+'</div>'}
+function dqClick(q){let x;const go=()=>{S.n=30;drawList()},mv=n=>{const [y,m]=S.dqm.split('-').map(Number),d=new Date(y,m-1+n,1);S.dqm=D8(d).slice(0,7);const nm=dqNow().slice(0,7);if(S.dqm>nm)S.dqm=nm;if(S.dqm<dqMin)S.dqm=dqMin;drawDq()};
+  if(x=q('[data-dq]')){const k=x.dataset.dq;S.dr=k?dqSet(k):null;S.dqh=null;S.dqo=false;go();return true}
+  if(q('[data-dqo]')){S.dqo=!S.dqo;S.dqg=false;S.dqh=null;if(S.dqo)S.dqm=(S.dr?S.dr.b:dqNow()).slice(0,7);drawDq();return true}
+  if(q('[data-dqt]')){S.dqg=!S.dqg;drawDq();return true}
+  if(x=q('[data-dqg]')){S.dqm=x.dataset.dqg;S.dqg=false;drawDq();return true}
+  if(x=q('[data-dqn]')){mv(+x.dataset.dqn);return true}
+  if(x=q('[data-dqy]')){mv(12*x.dataset.dqy);return true}
+  if(q('[data-dqa]')){const [y,m]=S.dqm.split('-').map(Number),e=D8(new Date(y,m,0)),n=dqNow();S.dr={k:'x',a:S.dqm+'-01',b:e>n?n:e};S.dqh=null;go();return true}
+  if(x=q('[data-dqd]')){const d=x.dataset.dqd,h=S.dqh;if(h&&h!=d){S.dr={k:'x',a:h<d?h:d,b:h<d?d:h};S.dqh=null}else if(h){S.dqh=null}else{S.dr={k:'x',a:d,b:d};S.dqh=d}go();return true}
+  return false}
+const nFl=()=>(S.t?1:0)+(S.dr?1:0)+FG.reduce((n,g)=>n+S.fl[g[0]].size,0);
 const WORDS=()=>S.q.trim().split(/\s+/).filter(Boolean).map(w=>w.replace(/^#/,'')).filter(Boolean).slice(0,6);
 const wm=(r,w)=>/^\d+$/.test(w)?String(r.num).startsWith(w):[r.name,r.t,r.st,r.svc,r.cm,r.temp].some(x=>(x||'').toLowerCase().includes(w.toLowerCase()));
 function hl(s){s=esc(s);const ws=WORDS().filter(w=>!/^\d+$/.test(w)).map(esc);if(!ws.length)return s;
@@ -799,9 +865,10 @@ function hl(s){s=esc(s);const ws=WORDS().filter(w=>!/^\d+$/.test(w)).map(esc);if
 function listRows(){
   let a=base();
   if(S.t)a=a.filter(r=>r.t==S.t);
+  if(S.dr)a=a.filter(inD);
   FG.forEach(([k,,,fn])=>{const s=S.fl[k];if(s.size)a=a.filter(r=>[...s].some(v=>fn(r,v)))});
   const ws=WORDS();if(ws.length)a=a.filter(r=>ws.every(w=>wm(r,w)));
-  const key={f:(x,y)=>y.f.localeCompare(x.f),d:(x,y)=>(y.d+y.tm).localeCompare(x.d+x.tm),lo:(x,y)=>minSat(x)-minSat(y)||y.f.localeCompare(x.f)}[S.sort];
+  const D=S.dir,key={f:(x,y)=>D*x.f.localeCompare(y.f),d:(x,y)=>D*(x.d+x.tm).localeCompare(y.d+y.tm),lo:(x,y)=>(minSat(x)==9)-(minSat(y)==9)||D*(minSat(x)-minSat(y))||y.f.localeCompare(x.f)}[S.sort]; // 三項都沒填的一律排最後
   return [...a].sort(key);
 }
 /* ── 問卷卡＝顧客檔案的到訪紀錄卡（kxVisit／kxUpCard）＋問卷展開（kxSvPanel），HTML 結構照線上 ── */
@@ -851,14 +918,18 @@ function drawFp(){
   document.getElementById('shb').innerHTML=h;
 }
 const TRY=['舒服','放鬆','肩頸','力道 剛好','冷氣','專業','推薦','腳'];
+function activeChips(){const a=[];if(S.b!='全部')a.push([S.b,()=>document.querySelector('#segB [data-v="全部"]').click()]);if(S.t)a.push(['老師 '+S.t,()=>S.t=null]);
+  const L={low:'3 星以下',full:'全 5 星',c:'溫度 偏冷',ok:'溫度 適中',h:'溫度 偏熱',y:'有留言'};FG.forEach(([k,,o])=>o.forEach(([v])=>{if(S.fl[k].has(v))a.push([L[v],()=>S.fl[k].delete(v)])}));
+  if(S.dr)a.push([DQB[S.dqb]+' '+(DQK[S.dr.k]||dqLab()),()=>{S.dr=null;S.dqh=null}]);return a}
+function drawAct(){const chips=activeChips();document.getElementById('act').innerHTML=chips.map((c,i)=>`<span class="ch" data-i="${i}">${c[0]}<i>✕</i></span>`).join('')+(chips.length>1?'<span class="ch" style="background:none;color:var(--m);border:1px dashed var(--br)" data-i="x">清除全部</span>':'')}
 function drawList(){
   const a=listRows(),n=nFl();
-  document.getElementById('shc').style.display=n?'':'none';
+  drawAct();
   document.getElementById('qc').classList.toggle('on',!!S.q);
-  drawFp();
+  drawFp();drawDq();
   const sg=document.getElementById('sg');
   if(S.q)sg.innerHTML='';else{const b0=base(),ok=TRY.filter(w=>b0.some(r=>w.split(' ').every(x=>wm(r,x)))).slice(0,5);sg.innerHTML=ok.length?'<span>試試：</span>'+ok.map(w=>`<b data-s="${w}">${w}</b>`).join(''):''}
-  document.getElementById('cnt').innerHTML=`共 <b>${a.length}</b> 張`+(S.b!='全部'?`・${S.b}`:'');
+  document.getElementById('cnt').innerHTML=`共 <b>${a.length}</b> 張`;
   document.getElementById('grid').innerHTML=a.slice(0,S.n).map(card).join('')||`<div class="empty">沒有符合的問卷</div>`;
   document.getElementById('more').style.display=a.length>S.n?'':'none';
   document.getElementById('more').textContent=`顯示更多（還有 ${a.length-S.n} 張）`;
@@ -874,9 +945,10 @@ function seg(id,opts,get,set,listOnly){
 seg('segB',[['全部','全部'],['南京三民','南京三民',BR['南京三民']],['中山','中山',BR['中山']]],()=>S.b,v=>{S.b=v;if(S.t&&v!='全部'&&T[S.t]?.b!=v)S.t=null});
 function pick(t){S.t=S.t==t?null:t;S.n=30;drawPlot();drawList()}
 const fv=(k,v)=>{const o=FG.find(g=>g[0]==k)[2].find(o=>String(o[0])==v);return o[0]};
-function clearAll(){S.t=null;FG.forEach(g=>S.fl[g[0]].clear());S.n=30;drawPlot();drawList()}
+function clearAll(){S.t=null;S.dr=null;S.dqh=null;if(S.b!='全部')document.querySelector('#segB [data-v="全部"]').click();FG.forEach(g=>S.fl[g[0]].clear());S.n=30;drawPlot();drawList()}
 document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s);let x;
+  if(dqClick(q))return;
   if(q('[data-clrall]')){clearAll();return}
   if(q('[data-clear]')){S.t=null;S.n=30;drawPlot();drawList();return}
   if(x=q('[data-fk]')){const s=S.fl[x.dataset.fk],v=fv(x.dataset.fk,x.dataset.fv);s.has(v)?s.delete(v):s.add(v);S.n=30;drawList();return}
@@ -887,9 +959,11 @@ document.addEventListener('click',e=>{
   if(x=q('[data-t]')){pick(x.dataset.t);return}
   if(x=q('.kx-card')){const i=+x.dataset.i;S.cl.has(i)?S.cl.delete(i):S.cl.add(i);x.classList.toggle('open');return}
 });
-document.getElementById('shc').onclick=clearAll;
+document.getElementById('act').onclick=e=>{const c=e.target.closest('.ch');if(!c)return;if(c.dataset.i=='x')clearAll();else{activeChips()[+c.dataset.i][1]();S.n=30;drawPlot();drawList()}};
 document.getElementById('qc').onclick=()=>{S.q='';document.getElementById('q').value='';S.n=30;drawList()};
-seg('segS',[['f','最新填寫'],['d','到訪日期'],['lo','低分優先']],()=>S.sort,v=>S.sort=v,1);
+/* 排序：點一下選它，再點一下反過來。S.dir：-1＝↓（新→舊、高→低），1＝↑（舊→新、低→高） */
+const sqA='<svg class="sq-a" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg>',sqEl=document.getElementById('segS');
+seg('segS',[['f','填寫日期'+sqA],['d','到訪日期'+sqA],['lo','滿意度'+sqA]],()=>S.sort,v=>{if(S.sort==v)S.dir=-S.dir;else{S.sort=v;S.dir=v=='lo'?1:-1;if(v!='lo')S.dqb=v}sqEl.dataset.dir=S.dir},1);sqEl.dataset.dir=S.dir;
 document.getElementById('q').oninput=e=>{S.q=e.target.value.trim();S.n=30;drawList()};
 document.getElementById('more').onclick=()=>{S.n+=30;drawList()};
 const openCustomer=n=>{if(EMB)parent.postMessage({type:'spacethai:open-customer',num:n},location.origin);else open('/spacethai-customer-profile/?num='+encodeURIComponent(n),'_blank')};
