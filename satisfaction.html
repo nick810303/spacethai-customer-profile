@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>滿意度｜小泰空</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--kt:#2C2520;--km:#6F625A;--kh:#A08577;--kbr:#E8DDD6;--kbg:#F1ECE8;--kbl:#F8F2EE;--ksv:#4C8A6A;--dk:#3A2D27;
 --nj:#2F5E4A;--zs:#B84E2C;--star:#E0A010;--low:#B3261E;--lv:#7A5645;--cold:#5B8FC4;--cold2:#2F5F94;--hot:#DD8A4E;--hot2:#C2452D;--kud:#566579}
@@ -565,10 +565,11 @@ async function getToken(force){const t=storedToken();if(!EMB)return t&&tokenExp(
 async function load(force){const tk=await getToken(force);if(!tk)throw new Error('noauth');
   const r=await fetch(SB_URL+'/rest/v1/rpc/survey_board',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'});
   if(r.status===401&&!force)return load(true);if(!r.ok)throw new Error('rest '+r.status);const j=await r.json();if(!j)throw new Error('noauth');return j}
+const ready=()=>{if(EMB)requestAnimationFrame(()=>requestAnimationFrame(()=>{try{parent.postMessage({type:'spacethai:satisfaction-ready'},location.origin)}catch{}}))}; // 通知主系統收掉進度條
 async function boot(){const ld=document.getElementById('ld');ld.innerHTML='<i></i><span>載入問卷</span>';let err;
-  for(let k=0;k<3;k++){try{const d=await load();if(!d.rows.length)throw new Error('empty');document.getElementById('wrap').hidden=false;ld.hidden=true;main(d);return}catch(e){err=e;if(e.message=='noauth'||e.message=='empty')break;await new Promise(r=>setTimeout(r,700*(k+1)))}}
+  for(let k=0;k<3;k++){try{const d=await load();if(!d.rows.length)throw new Error('empty');document.getElementById('wrap').hidden=false;ld.hidden=true;main(d);ready();return}catch(e){err=e;if(e.message=='noauth'||e.message=='empty')break;await new Promise(r=>setTimeout(r,700*(k+1)))}}
   ld.hidden=false;document.getElementById('wrap').hidden=true;
-  ld.innerHTML=`<span>${err.message=='noauth'?'請先登入顧客檔案系統':err.message=='empty'?'還沒有問卷資料':'問卷沒有載入成功'}</span><button>重新載入</button>`;ld.querySelector('button').onclick=boot;console.error(err)}
+  ld.innerHTML=`<span>${err.message=='noauth'?'請先登入顧客檔案系統':err.message=='empty'?'還沒有問卷資料':'問卷沒有載入成功'}</span><button>重新載入</button>`;ld.querySelector('button').onclick=boot;ready();console.error(err)}
 function main(DATA){
 const BR={'南京三民':'#2F5E4A','中山':'#B84E2C'};
 const T={};DATA.teachers.forEach(t=>T[t.n]=t);
@@ -888,7 +889,7 @@ let rw=0;addEventListener('resize',()=>{if(innerWidth!=rw){rw=innerWidth;drawPlo
    1) 先看到五級等距的圖：十字中心＝「適中」，老師全擠在右上。
    2) 鏡頭往老師那一側放大：刻度、點陣、頭像一起滑動，「適中」那條細線從中心滑到左下，十字中心變成「中偏強」。
    3) 停在平常看的樣子。任何時候點頭像或換篩選都會直接跳到完成狀態。 */
-function playIntro(){
+function playIntro(wait=0){
   const el=document.getElementById('plot');
   if(!G||S.t||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   drawPlot(); // 從乾淨的完成狀態開始
@@ -897,14 +898,14 @@ function playIntro(){
   const dots=[...el.querySelectorAll('circle[data-u]')].map(c=>[c,+c.dataset.u,+c.dataset.w]);
   const lbs=[...el.querySelectorAll('g[data-l]')].map(x=>[x,x.dataset.ax,+x.dataset.l,x.classList.contains('axn')]);
   const ms=[...el.querySelectorAll('line[data-m]')],tps=[...el.querySelectorAll('.tp')].map(b=>[b,g0.P.find(p=>p.n==b.dataset.t)]);
-  const TA=1700,TB=1700,HOLD=TA+TB+1300,DUR=1900,END=1700,t0=performance.now();let ph0=-1;
+  const TA=1700,TB=1700,HOLD=TA+TB+1300,DUR=1900,END=1700,t0=performance.now()+wait;let ph0=-1;
   const sw=document.getElementById('sw'),ax=document.getElementById('axcx'),ay=document.getElementById('axcy'),ez=q=>q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;
   ax.classList.remove('on','fl');ay.classList.remove('on','fl');
   el.classList.add('an');
   const say=()=>{}; // 動畫不放解釋性文字（Nick 12/9）；#cap 只留著當「圖有沒有被重畫」的記號
   function frame(now){
     if(!cap.isConnected||G!==g0){if(AN===id)el.classList.remove('an');return} // 中途被重畫（點頭像、換篩選）就停
-    const t=now-t0,k=Math.max(0,Math.min(1,(t-HOLD)/DUR)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    const t=Math.max(0,now-t0),k=Math.max(0,Math.min(1,(t-HOLD)/DUR)),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     const F=FU.map((u,i)=>u+(FT[i]-u)*e),X=v=>g0.mL+Fv(F,v)*g0.pw,Y=v=>g0.mT+g0.ph-Fv(F,v)*g0.ph;
     dots.forEach(([c,u,w])=>{c.setAttribute('cx',X(u));c.setAttribute('cy',Y(w))});
     lbs.forEach(([x,ax,l,an])=>{x.setAttribute('transform',ax=='x'?`translate(${X(l)-g0.X(l)},0)`:`translate(0,${Y(l)-g0.Y(l)})`);if(an)x.setAttribute('opacity',Math.max(0,e*2-1))});
@@ -988,8 +989,9 @@ function drawInfo(){const rows=plotRows(S.mi),st=stats(rows),lv=rows.filter(r=>r
 S.mi=MS().length-1;
 document.getElementById('sl').style.display=sliderOn()?'':'none';drawPlot();if(sliderOn())drawBar();drawList();requestAnimationFrame(tick);
 let seen=false;try{seen=sessionStorage.getItem('svIntro')==='1';sessionStorage.setItem('svIntro','1')}catch{}
-if(!seen)playIntro();
+if(!seen)playIntro(EMB?520:0);
 }
+if(EMB){const l=document.getElementById('ld');l.style.visibility='hidden';setTimeout(()=>l.style.visibility='',1200)} // 主系統的進度條先出現，避免兩條疊在一起
 boot();
 </script>
 </body>
