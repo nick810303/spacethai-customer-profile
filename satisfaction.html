@@ -900,7 +900,7 @@ function card(r){
   return `<div class="kx-card svc ${cls}${S.cl.has(r.i)?'':' open'}" data-i="${r.i}">
     <div class="svh"><span class="svt" data-t="${r.t}" title="${r.st}"><span class="kx-av" style="border-color:${BR[r.st]||'#8C7B70'}">${br?`<img src="${br}" alt="">`:''}</span><b>${hl(r.t)}</b></span>
       <span class="svn"><span class="kx-num s" data-cu="${r.num}">#${r.num}</span><span class="kx-nm" data-cu="${r.num}">${hl(r.name)}</span></span>
-      <span class="svw">${y!=+MAXD.slice(0,4)?y+'/':''}${m}/${d}（${wk(r.d)}）${r.tm}<i>${r.dur} min</i>${r.ud?`<span class="kx-cap" data-k="ud" title="不指定老師">${KX_ICON.ud}</span>`:''}</span></div>
+      <span class="svw">${y}/${m}/${d}（${wk(r.d)}）${r.tm}<i>${r.dur} min</i>${r.ud?`<span class="kx-cap" data-k="ud" title="不指定老師">${KX_ICON.ud}</span>`:''}</span></div>
     <div class="kx-more">${kxSvPanel(r)}</div></div>`;
 }
 /* ── 篩選控制台 ── */
