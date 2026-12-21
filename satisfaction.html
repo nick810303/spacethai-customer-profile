@@ -485,6 +485,17 @@ details.tv[open]>summary::before{content:'▾ '}
 @media(max-width:430px){.lst .dq-bar .so .seg button{padding:5px 7px}}
 @media(max-width:374px){.lst .dq-btn{font-size:11px;padding:0 7px;gap:4px}.lst .dq-bar .so .seg button{font-size:11px;padding:5px 6px}}
 .dq-bk{position:fixed;inset:0;z-index:39;cursor:pointer}
+/* r193 生活區域：點標籤看問卷原文 */
+.kx-svd .la-w b{cursor:pointer;position:relative}.kx-svd .la-w b::after{content:'';position:absolute;inset:-5px -2px}
+.la-bk{position:fixed;inset:0;z-index:59;cursor:pointer}
+.la-p{position:fixed;z-index:60;box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);background:#fff;border:1px solid #EDE5DF;border-radius:10px;box-shadow:0 6px 18px rgba(60,40,30,.14);padding:7px 10px 8px;color:#6F625A}
+.la-p ul,.la-hd{display:grid;column-gap:11px}.la-p ul{grid-template-columns:max-content max-content;list-style:none;margin:0;padding:0;row-gap:4px;align-items:center}.la-p li{display:contents}
+.la-hd{grid-template-columns:1fr auto;margin:0 22px 5px 0;padding-bottom:4px;border-bottom:1px solid #F4EEE9;font:500 9px/1.3 'Noto Sans TC',Manrope,sans-serif;color:#B3A59B}
+.la-p li>b{font:600 10.5px/15px 'Noto Sans TC',Manrope,sans-serif;color:#5C4A3F;white-space:nowrap}
+.la-ss{display:flex;gap:2px 7px;align-items:center;min-width:0}.la-s{display:inline-flex;align-items:center;gap:2.5px;font:400 9.5px/1 'Noto Sans TC',Manrope,sans-serif;color:var(--kh,#A08577);white-space:nowrap}
+.la-s u{flex:none;width:5px;height:5px;border-radius:50%}.la-s u+u{margin-left:-1px}.la-s .la-t{flex:none;width:9px;height:9px;display:block}
+.la-p li.o>b{font-weight:500;color:#A08577}.la-p li.o .la-s{color:#5C4A3F;white-space:normal;max-width:180px;line-height:1.3}
+.la-p .la-x{position:absolute;right:4px;top:3px;width:20px;height:20px;border:0;border-radius:50%;background:none;color:#B3A59B;font-size:10px;line-height:20px;padding:0;cursor:pointer}.la-p .la-x::after{content:'';position:absolute;inset:-6px}
 .lst .dq-p{position:absolute;z-index:40;left:0;top:calc(100% + 6px);width:min(340px,100%);box-sizing:border-box;padding:10px;border-radius:14px;background:#fff;border:1px solid var(--br);box-shadow:0 12px 34px rgba(60,40,30,.2)}
 .lst .dq-q{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding-bottom:8px;margin-bottom:6px;border-bottom:1px solid var(--br2)}.lst .dq-q .kc{height:30px;border-radius:8px;padding:0}
 .lst .dq-h{display:flex;align-items:center;gap:2px;margin-bottom:4px}
@@ -881,6 +892,23 @@ const KX_BD={sv:['問卷','滿意度問卷'],ud:['不指定','不指定老師']}
 const kxCap=k=>`<span class="kx-cap" data-k="${k}">${KX_ICON[k]}<span class="t1">${KX_BD[k][0]}</span><span class="t2">${KX_BD[k][1]}</span></span>`;
 const kxBed=b=>`<span class="kx-mini kx-bed"><span class="kx-bsv">${KXBED}</span>${esc(b)}</span>`;
 const kxEnd=(t1,d)=>{const [h,m]=t1.split(':').map(Number),e=h*60+m+d;return String(Math.floor(e/60)%24).padStart(2,'0')+':'+String(e%60).padStart(2,'0')};
+/* 問卷上的完整選項（照 12/22 的問卷；選項有改，這裡和 問卷同步/reader.js 的 __svAreas 要一起改）。
+   每個代表站＝[顯示文字, 路線…]：BR 文湖 R 淡水信義 G 松山新店 O 中和新蘆 BL 板南 Y 環狀 A 機場捷運；T＝台鐵站；沒有路線＝行政區（前端加「區」字）。 */
+const LA_LINE={BR:'#C48C31',R:'#E3002C',G:'#008659',O:'#F8B61C',BL:'#0070BD',Y:'#FFDB00',A:'#8246AF'};
+const LA_TRA='<img class="la-t" alt="台鐵" src="data:image/png;base64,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">';
+const LA_FULL={'松山・民生社區':['松山 · 民生社區',[['南京三民','G'],['小巨蛋','G']]],'中山・大同':['中山 · 大同',[['中山','R','G'],['雙連','R']]],'東門・古亭':['東門 · 古亭',[['東門','R','O'],['古亭','G','O']]],
+ '東區・大安':['東區 · 大安',[['忠孝復興','BL','BR'],['大安','R','BR']]],'信義':['信義',[['市政府','BL'],['象山','R']]],'台北車站・西門':['台北車站 · 西門',[['中正區'],['萬華','T']]],
+ '內湖・南港・汐止':['內湖 · 南港 · 汐止',[['西湖','BR'],['南港','BL']]],'士林・北投・淡水':['士林 · 北投 · 淡水',[['士林','R'],['石牌','R']]],'公館・文山・新店':['公館 · 文山 · 新店',[['公館','G'],['景美','G']]],
+ '中和・永和':['中和 · 永和',[['頂溪','O'],['景安','O','Y']]],'板橋・土城':['板橋 · 土城',[['府中','BL'],['海山','BL']]],'三重・蘆洲・新莊':['三重 · 蘆洲 · 新莊',[['三重','O','A'],['丹鳳','O']]],
+ '林口・桃園':['林口 · 桃園',[['林口','A'],['龜山區'],['中壢','T']]]};
+const laSt=([nm,...cs])=>`<span class="la-s">${cs.map(c=>c=='T'?LA_TRA:`<u style="background:${LA_LINE[c]}"></u>`).join('')}${nm}</span>`;
+function laClose(){document.querySelectorAll('.la-bk,.la-p').forEach(e=>e.remove());removeEventListener('scroll',laClose,true)}
+function laOpen(el){const cd=el.closest('.kx-card');laClose();const r=R[+cd.dataset.i];if(!r)return;
+  const li=(r.la||[]).map(n=>{const f=LA_FULL[n];return `<li><b>${f?f[0]:esc(n)}</b><span class="la-ss">${f?f[1].map(laSt).join(''):''}</span></li>`}).join('')+(r.lo?`<li class="o"><b>其他</b><span class="la-ss"><span class="la-s">${esc(r.lo)}</span></span></li>`:'');
+  document.body.insertAdjacentHTML('beforeend',`<div class="la-bk" data-lax></div><div class="la-p" role="dialog" aria-label="主要生活區域"><button class="la-x" data-lax aria-label="關閉">✕</button><div class="la-hd"><span>主要生活區域</span><span>代表站</span></div><ul>${li}</ul></div>`);
+  const p=document.querySelector('.la-p'),a=cd.querySelector('.la-w').getBoundingClientRect(),W=innerWidth,H=innerHeight,w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(8,Math.min(a.left,W-w-8))+'px';p.style.top=(a.bottom+6+h<=H-8?a.bottom+6:Math.max(8,a.top-6-h))+'px';
+  addEventListener('scroll',laClose,true)}
 function kxSvPanel(r){
   const st=(l,n)=>`<span><small>${l}</small>${n==null?'<small>沒填</small>':`<span class="st${n<=3?' low':''}">${'★'.repeat(n)}<b>${'★'.repeat(5-n)}</b></span>`}</span>`;
   const mt=(l,n)=>{if(n==null)return '<span></span>';const k=lvl(n),w=['','柔和','中偏柔',l=='伸展'?'適中':'中','中偏強','強烈'][k];return `<span><small>${l}</small><span class="mt">${Array.from({length:5},(_,i)=>`<s${i<k?' class="on"':''}></s>`).join('')}</span><span class="mn">${w}</span></span>`};
@@ -949,6 +977,8 @@ const fv=(k,v)=>{const o=FG.find(g=>g[0]==k)[2].find(o=>String(o[0])==v);return 
 function clearAll(){S.t=null;S.dr=null;S.dqh=null;if(S.b!='全部')document.querySelector('#segB [data-v="全部"]').click();FG.forEach(g=>S.fl[g[0]].clear());S.n=30;drawPlot();drawList()}
 document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s);let x;
+  if(q('[data-lax]')){laClose();return}
+  if(x=q('.la-w b')){laOpen(x);return}
   if(dqClick(q))return;
   if(q('[data-clrall]')){clearAll();return}
   if(q('[data-clear]')){S.t=null;S.n=30;drawPlot();drawList();return}
