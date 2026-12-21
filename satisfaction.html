@@ -252,7 +252,7 @@ details.tv[open]>summary::before{content:'▾ '}
 .kx-more .kx-svd{border:0;border-top:1px solid #EFE7E1;border-radius:0;margin:6px 0 0;padding:7px 0 0;cursor:default}
 .kx-svd .tpr{display:flex;align-items:center;gap:2px 6px;flex-wrap:wrap}.kx-svd .tpr .kx-mini{background:color-mix(in srgb,var(--kbg,#D1C2B3) 45%,#fff)}.kx-svd .tpr .kx-tw{margin-left:0}.kx-svd .tpr .tx{font-weight:700;margin-left:-2px}.kx-svd .tpr .tx.ok{font-weight:500;color:var(--km);margin-left:0}
 .kx-svd .sep{grid-column:1/-1;height:1px;background:#EFE7E1;margin:2px 0}
-.kx-svd .cmt{white-space:pre-wrap;overflow-wrap:anywhere}.kx-svd .ft{color:var(--kh);font-size:9.5px}
+.kx-svd .cmt{white-space:pre-wrap;overflow-wrap:anywhere}.kx-svd .ft{color:var(--kh);font-size:9.5px}.kx-svd .la-w{display:flex;flex-wrap:wrap;gap:2px 3px;min-width:0}.kx-svd .la-w b{font:400 9px/1 'Noto Sans TC',Manrope,sans-serif;color:var(--kh);background:none;border:1px solid #EFE7E1;border-radius:4px;padding:2px 4px;white-space:nowrap}
 .kx-cap[data-k=ud]{background:var(--kud)}.kx-cap[data-k=cp]{background:var(--kcp)}.kx-cap[data-k=bd]{background:var(--kbdy)}.kx-cap[data-k=p2]{background:var(--kp2)}.kx-cap[data-k=nw]{background:var(--knw)}.kx-cap[data-k=pin]{background:var(--kpin);color:#3d2f04}.kx-cap[data-k=nt]{background:var(--knt)}.kx-cap[data-k=cd]{background:var(--kcd)}
 @container (min-width:340px){.kx-cap{padding:0 7px 0 6px}.kx-cap .t1{display:inline}}
 @container (min-width:470px){.kx-cap .t1{display:none}.kx-cap .t2{display:inline}}
@@ -886,6 +886,7 @@ function kxSvPanel(r){
   const mt=(l,n)=>{if(n==null)return '<span></span>';const k=lvl(n),w=['','柔和','中偏柔',l=='伸展'?'適中':'中','中偏強','強烈'][k];return `<span><small>${l}</small><span class="mt">${Array.from({length:5},(_,i)=>`<s${i<k?' class="on"':''}></s>`).join('')}</span><span class="mn">${w}</span></span>`};
   const tw=/冷/.test(r.temp||'')?'tc':/熱/.test(r.temp||'')?'th':null,hasL=r.pl!=null||r.sl!=null,sc=(r.svc||'').trim(),cm=(r.cm||'').trim();
   const g=dayDiff(r.f.slice(0,10),r.d),ft=r.f.slice(0,10).replace(/-0?/g,'/')+' '+r.f.slice(11)+(g===0?'（當天）':g===1?'（到店隔天）':g>1?`（到店 ${g} 天後）`:'');
+  const la=[...(r.la||[]),...(r.lo?[r.lo]:[])]; // 生活區域（可多選＋自行填寫）；舊問卷沒這題就不出這一列
   return '<div class="kx-svd">'
    +(r.temp?`<i>環境溫度</i><span class="tpr">${tw?`<span class="kx-tw ${tw}">${KX_ICON[tw]}</span>`:''}<span class="tx${tw?'':' ok'}">${hl(r.temp)}</span>${r.bed?kxBed(r.bed):''}</span>`:'')
    +`<i>滿意度</i><span class="tri">${st('力道',r.ps)}${st('伸展',r.ss)}${st('痠痛點',r.pt)}</span>`
@@ -893,7 +894,7 @@ function kxSvPanel(r){
    +(sc||cm?'<div class="sep"></div>':'')
    +(sc?`<i class="top">服務感受</i><span class="cmt">${hl(sc)}</span>`:'')
    +(cm?`<i class="top">其他留言</i><span class="cmt">${hl(cm)}</span>`:'')
-   +`<div class="sep"></div><i>填寫時間</i><span class="ft">${ft}</span></div>`;
+   +`<div class="sep"></div>`+(la.length?`<i style="align-self:start;line-height:15px">生活區域</i><span class="la-w">${la.map(x=>`<b>${hl(x)}</b>`).join('')}</span>`:'')+`<i>填寫時間</i><span class="ft">${ft}</span></div>`;
 }
 function card(r){
   const cls=r.ud?'d90f':r.dur==60?'d60':r.dur==90?'d90':'d120',[y,m,d]=r.d.split('-').map(Number),br=T[r.t]?.av;
